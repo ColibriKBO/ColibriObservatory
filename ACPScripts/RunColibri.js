@@ -37,7 +37,7 @@ var SUP;
 var ForReading = 1;
 var ForAppending = 8;
 var finalFields = [];
-var ENABLE_AUTOFOCUS = false;
+var ENABLE_AUTOFOCUS = true;
 var STARTUP_AUTOFOCUS_ATTEMPTED = false;
 
 // false = existing behaviour: send J2000 numbers directly to the mount
