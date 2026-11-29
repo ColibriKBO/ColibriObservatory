@@ -37,6 +37,8 @@ var SUP;
 var ForReading = 1;
 var ForAppending = 8;
 var finalFields = [];
+var ENABLE_AUTOFOCUS = false;
+var STARTUP_AUTOFOCUS_ATTEMPTED = false;
 
 // false = existing behaviour: send J2000 numbers directly to the mount
 // true  = convert J2000 to current topocentric before mount commands
@@ -322,6 +324,310 @@ function resetFliPilot(ts) {
     } catch (e) {
         ts.WriteLine(Util.SysUTCDate + " ERROR: resetFliPilot failed: " + (e.message || e.description || e));
         Console.PrintLine("ERROR: resetFliPilot failed: " + (e.message || e.description || e));
+    }
+}
+
+// The function below runs once at the start of the night.
+// Returns "verified", "failed", or "busy".
+function runStartupCoarseAutofocus() {
+    var sh = new ActiveXObject("WScript.Shell");
+    var proc = null;
+    var logOffset = 0;
+    var sawCoarse = false;
+    var pythonLog = "";
+    var resultFile = "";
+    var stopFile = "";
+
+    // Nightly coarse autofocus settings.
+    var FINE_STEP = 150;
+    var COARSE_MULTIPLIER = 3;
+    var STEPS_EACH_SIDE = 7;
+    var MAX_EXCURSION = 4000;
+    var FRAMES = 8;
+    var EXPOSURE = 0.250;
+    var SETTLE = 1.5;
+
+    function note(message, level) {
+        var entry = Util.SysUTCDate + " " + (level || "INFO") +
+                    ": [AUTOFOCUS] " + message;
+        Console.PrintLine(entry);
+        ts.WriteLine(entry);
+    }
+
+    function quote(s) {
+        return '"' + s + '"';
+    }
+
+    function makeFolder(path) {
+        if (fso.FolderExists(path)) return;
+        var parent = fso.GetParentFolderName(path);
+        if (parent && !fso.FolderExists(parent))
+            makeFolder(parent);
+        fso.CreateFolder(path);
+    }
+
+    function readFile(path) {
+        var stream = fso.OpenTextFile(path, 1, false);
+        try {
+            return stream.ReadAll();
+        } finally {
+            stream.Close();
+        }
+    }
+
+    function findPython(localAppData) {
+        var root = localAppData + "\\Programs\\Python";
+
+        if (!fso.FolderExists(root))
+            throw new Error("Python directory not found: " + root);
+
+        var choices = [];
+        var folders = new Enumerator(fso.GetFolder(root).SubFolders);
+
+        for (; !folders.atEnd(); folders.moveNext()) {
+            var exe = folders.item().Path + "\\python.exe";
+            if (fso.FileExists(exe))
+                choices.push(exe);
+        }
+
+        if (choices.length != 1)
+            throw new Error(
+                "Expected one Python interpreter; found " +
+                choices.length
+            );
+
+        return choices[0];
+    }
+
+    function showProgress() {
+        if (!fso.FileExists(pythonLog)) return;
+
+        var content;
+        try {
+            content = readFile(pythonLog);
+        } catch (readError) {
+            return;
+        }
+
+        if (content.length < logOffset) logOffset = 0;
+
+        var delta = content.substring(logOffset);
+        var lastNewline = delta.lastIndexOf("\n");
+        if (lastNewline < 0) return;
+
+        logOffset += lastNewline + 1;
+
+        var rows = delta.substring(0, lastNewline + 1)
+                        .replace(/\r/g, "").split("\n");
+
+        for (var i = 0; i < rows.length; i++) {
+            var line = rows[i].replace(/^\s+|\s+$/g, "");
+
+            if (/^ASTAP coarse: focus \d+/i.test(line) &&
+                !sawCoarse) {
+                sawCoarse = true;
+                note("Coarse HFD scan started.");
+
+            } else if (
+                /^ASTAP (coarse|verification) \d+: HFD=/i.test(line) ||
+                /^Effective safe travel /i.test(line) ||
+                /^Focuser connected:/i.test(line) ||
+                /^ASTAP coarse-only autofocus verified at/i.test(line)
+            ) {
+                note(line);
+
+            } else if (
+                /^(WARNING:|ERROR:|ASTAP autofocus failed:|ASTAP PARTIAL RECOVERY:)/i.test(line)
+            ) {
+                note(line, "WARNING");
+            }
+        }
+    }
+
+    try {
+        var user = sh.ExpandEnvironmentStrings("%USERPROFILE%");
+        var appdata = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%");
+
+        var project = user +
+            "\\Documents\\GitHub\\ColibriObservatory\\PyFocus\\ColibriGrab_Method";
+
+        var pyFile = project + "\\ColibriFocus.py";
+        var grabExe = user +
+            "\\Documents\\GitHub\\ColibriGrab\\ColibriGrab\\ColibriGrab.exe";
+
+        var pythonExe = findPython(appdata);
+        var logDir = "D:\\PyFocus\\RunColibri_AF_Logs";
+        var id = String(new Date().getTime());
+
+        makeFolder(logDir);
+
+        var commandFile = logDir + "\\startup_" + id + ".cmd";
+        pythonLog = logDir + "\\startup_" + id + ".log";
+        resultFile = logDir + "\\startup_" + id + "_result.json";
+        stopFile = logDir + "\\startup_" + id + ".stop";
+
+        if (!fso.FileExists(pyFile) ||
+            !fso.FileExists(grabExe) ||
+            !fso.FileExists(pythonExe)) {
+            throw new Error(
+                "Missing Python, ColibriFocus.py or ColibriGrab.exe"
+            );
+        }
+
+        var args = [
+            quote(pythonExe), "-u", quote(pyFile),
+            "--autofocus",
+            "--autofocus-mode", "coarse",
+            "--exposure", EXPOSURE,
+            "--binning", "2",
+            "--colibrigrab-exe", quote(grabExe),
+            "--grab-output-root", quote("D:\\PyFocus"),
+            "--focuser-driver", quote("SeletekFocuser.Focuser"),
+            "--step-size", FINE_STEP,
+            "--coarse-multiplier", COARSE_MULTIPLIER,
+            "--steps-each-side", STEPS_EACH_SIDE,
+            "--max-excursion", MAX_EXCURSION,
+            "--frames-per-position", FRAMES,
+            "--settle-time", SETTLE,
+            "--grab-timeout", "120",
+            "--stop-file", quote(stopFile),
+            "--output-json", quote(resultFile)
+        ];
+
+        var cmd = fso.CreateTextFile(commandFile, false);
+        cmd.WriteLine("@echo off");
+        cmd.WriteLine("cd /d " + quote(project));
+        cmd.WriteLine(
+            args.join(" ") + " > " + quote(pythonLog) + " 2>&1"
+        );
+        cmd.WriteLine("exit /b %ERRORLEVEL%");
+        cmd.Close();
+
+        note("Starting one-time coarse scan: " +
+             (FINE_STEP * COARSE_MULTIPLIER) +
+             "-step spacing, +/-" + STEPS_EACH_SIDE +
+             " positions, " + FRAMES + " frames/position.");
+        note("Python log: " + pythonLog);
+
+        proc = sh.Exec("cmd.exe /D /C " + quote(commandFile));
+
+        var started = new Date().getTime();
+        var lastHeartbeat = started;
+        var cancelTime = 0;
+
+        while (proc.Status === 0) {
+            Util.WaitForMilliseconds(2000);
+            showProgress();
+
+            var now = new Date().getTime();
+
+            if (now - lastHeartbeat >= 90000) {
+                note("Python still running; " +
+                     Math.round((now - started) / 1000) +
+                     " s elapsed.");
+                lastHeartbeat = now;
+            }
+
+            if (!cancelTime && now - started >= 600000) {
+                var flag = fso.CreateTextFile(stopFile, false);
+                flag.WriteLine("RunColibri autofocus timeout");
+                flag.Close();
+
+                cancelTime = now;
+                note(
+                    "10-minute timeout: requested cooperative cancellation.",
+                    "WARNING"
+                );
+            }
+
+            if (cancelTime && now - cancelTime >= 300000) {
+                note(
+                    "Autofocus process still active after cancellation " +
+                    "grace period; science must not start.",
+                    "ERROR"
+                );
+                return "busy";
+            }
+        }
+
+        showProgress();
+
+        var exitCode = proc.ExitCode;
+
+        if (!fso.FileExists(resultFile)) {
+            note(
+                "No autofocus result JSON (exit code " + exitCode + ").",
+                "WARNING"
+            );
+            return "failed";
+        }
+
+        var data = readFile(resultFile);
+
+        var success = /"success"\s*:\s*true\b/i.test(data);
+        var partial = /"partial_recovery"\s*:\s*true\b/i.test(data);
+        var bestPos = /"best_position"\s*:\s*(\d+)/i.exec(data);
+        var bestHfd = /"best_hfd_px"\s*:\s*([0-9.]+)/i.exec(data);
+
+        if (exitCode === 0 && success && !partial &&
+            bestPos && bestHfd) {
+
+            note(
+                "VERIFIED: focus " + bestPos[1] +
+                " steps, HFD " +
+                Number(bestHfd[1]).toFixed(3) + " px."
+            );
+
+            // The important output has already been recorded in
+            // the main ACP console and nightly log.
+            // Remove temporary subprocess files after success.
+            try {
+                if (fso.FileExists(pythonLog))
+                    fso.DeleteFile(pythonLog, true);
+
+                if (fso.FileExists(commandFile))
+                    fso.DeleteFile(commandFile, true);
+            } catch (cleanupError) {
+                note(
+                    "Could not remove temporary autofocus files: " +
+                    cleanupError.message,
+                    "WARNING"
+                );
+            }
+
+            return "verified";
+        }
+
+        var err = /"error"\s*:\s*"([^"\r\n]*)"/i.exec(data);
+
+        note(
+            "Coarse autofocus failed verification (exit " +
+            exitCode + "). " +
+            (err ? err[1] : "See Python log.") +
+            " Continuing without verified new focus.",
+            "WARNING"
+        );
+
+        return "failed";
+
+    } catch (e) {
+        note(
+            "Autofocus launcher error: " +
+            (e.message || e.description || e),
+            "WARNING"
+        );
+
+        // Do not resume imaging if Python might still own the camera.
+        if (proc !== null) {
+            try {
+                if (proc.Status === 0)
+                    return "busy";
+            } catch (ignored) {
+                return "busy";
+            }
+        }
+
+        return "failed";
     }
 }
 
@@ -2544,6 +2850,50 @@ function main()
         Console.PrintLine("Target Alt/Az is: Alt. =" + currentFieldCt.Elevation.toFixed(2) + "   Az.= " + currentFieldCt.Azimuth.toFixed(2));
         ts.WriteLine(Util.SysUTCDate + " INFO: At target.");
         ts.WriteLine(Util.SysUTCDate + " INFO: Target Alt/Az is: Alt. =" + currentFieldCt.Elevation.toFixed(2) + "   Az.= " + currentFieldCt.Azimuth.toFixed(2));
+
+
+        // ============================================================
+        // ONE-TIME STARTUP AUTOFOCUS
+        // After initial field slew, BEFORE pointing correction.
+        // ============================================================
+
+        if (ENABLE_AUTOFOCUS && !STARTUP_AUTOFOCUS_ATTEMPTED)
+        {
+            STARTUP_AUTOFOCUS_ATTEMPTED = true;
+
+            var afStatus = runStartupCoarseAutofocus();
+
+            if (afStatus == "busy")
+            {
+                Console.PrintLine(
+                    "ERROR: Autofocus process remains active. " +
+                    "Stopping observations to avoid camera conflicts."
+                );
+
+                ts.WriteLine(
+                    Util.SysUTCDate +
+                    " ERROR: Autofocus process remains active. " +
+                    "Stopping observations."
+                );
+
+                shutDown();
+                return;
+            }
+
+            if (afStatus == "failed")
+            {
+                Console.PrintLine(
+                    "WARNING: Startup autofocus not verified. " +
+                    "Continuing with pointing correction."
+                );
+
+                ts.WriteLine(
+                    Util.SysUTCDate +
+                    " WARNING: Startup autofocus not verified. " +
+                    "Continuing observations."
+                );
+            }
+        }
 
         // Readjust the telescope pointing using the external python script that calls local astrometry.net
         adjustPointing(currentFieldCt.RightAscension, currentFieldCt.Declination);
