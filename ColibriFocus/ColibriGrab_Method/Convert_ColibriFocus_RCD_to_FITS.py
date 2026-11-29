@@ -1,4 +1,4 @@
-"""Offline PyFocus RCD -> ASTAP-compatible FITS batch converter.
+"""Offline ColibriFocus RCD -> ASTAP-compatible FITS batch converter.
 
 Requires numpy and ColibriGrabCapture.py alongside this script. Does not use
 camera, focuser, ASCOM, MaxIm or ColibriGrab.exe.
@@ -50,7 +50,7 @@ def write_fits(path, pixels, batch, position, frame, rcd_name):
         card('NAXIS1', 2048), card('NAXIS2', 2048),
         card('BSCALE', 1), card('BZERO', 32768),
         card('FOCUSPOS', position, 'Seletek absolute step position'),
-        card('BATCHID', batch, 'PyFocus acquisition batch'),
+        card('BATCHID', batch, 'ColibriFocus acquisition batch'),
         card('FRAMEIDX', frame, 'Frame within acquisition batch'),
         card('GAINPLN', 'HIGH', 'Colibri HDR RR 2x2 high-gain plane'),
         card('ORIGFILE', rcd_name),
@@ -68,7 +68,7 @@ def write_fits(path, pixels, batch, position, frame, rcd_name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('run_dir', type=Path, help='D:\\PyFocus\\20261021_073243_b3565537')
+    ap.add_argument('run_dir', type=Path, help='D:\\ColibriFocus\\20261021_073243_b3565537')
     ap.add_argument('--output', type=Path, default=None, help='Separate output folder (default: sibling folder ending _ASTAP_FITS)')
     ap.add_argument('--dry-run', action='store_true', help='Show files and estimated space without writing')
     args = ap.parse_args()

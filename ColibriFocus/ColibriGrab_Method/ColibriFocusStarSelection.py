@@ -1,6 +1,6 @@
-"""Pure, no-hardware candidate ranking and field quality diagnostics for PyFocus.
+"""Pure, no-hardware candidate ranking and field quality diagnostics for ColibriFocus.
 
-Star detection still happens on raw RCD camera data in PyFocus_ColibriGrab.
+Star detection still happens on raw RCD camera data in ColibriGrabCapture.py.
 This module keeps source-selection decisions deterministic and unit-testable.
 """
 import numpy as np

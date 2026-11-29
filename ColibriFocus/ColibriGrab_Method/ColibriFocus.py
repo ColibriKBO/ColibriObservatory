@@ -24,9 +24,9 @@ import winreg
 import pythoncom
 from ColibriGrabCapture import (ColibriGrabCapture, read_rcd_high_gain,
                                 RCD_SATURATION, GrabCancelled)
-from PyFocusLogic import (StarCatalog, choose_bracketed_best, fitted_focus_vertex,
+from ColibriFocusLogic import (StarCatalog, choose_bracketed_best, fitted_focus_vertex,
                                rescore_stable_cohort, matched_cohort_score, compare_bidirectional_fine)
-from PyFocusStarSelection import spatial_candidate_order, field_counts, field_region, reliable_star_cohort
+from ColibriFocusStarSelection import spatial_candidate_order, field_counts, field_region, reliable_star_cohort
 from ASTAPHFD import measure_rcd, summarize_batch, select_focus, DEFAULT_ASTAP
 
 
@@ -170,7 +170,7 @@ class ASCOMFocuserController:
             if not bool(self.focuser.Absolute):
                 raise RuntimeError(
                     "The ASCOM focuser reports relative movement. "
-                    "PyFocus currently requires an absolute-position focuser."
+                    "ColibriFocus currently requires an absolute-position focuser."
                 )
             max_step = int(self.focuser.MaxStep)
             controller_min, controller_max = read_seletek_limits()
@@ -325,7 +325,7 @@ class FocusThread(QtCore.QThread):
             "colibrigrab_exe",
             str(Path.home() / "Documents" / "GitHub" / "ColibriGrab" / "ColibriGrab" / "ColibriGrab.exe")
         )
-        self.grab_output_root = settings.get("grab_output_root", r"D:\ColibriData\PyFocus")
+        self.grab_output_root = settings.get("grab_output_root", r"D:\ColibriData\ColibriFocus")
         self.grab_temperature = int(settings.get("grab_temperature", -10))
         self.grab_timeout = float(settings.get("grab_timeout", 120.0))
         self.kill_flipilot = bool(settings.get("kill_flipilot", True))
@@ -3005,14 +3005,14 @@ class Ui(QtWidgets.QMainWindow):
         super(Ui, self).__init__(*args, **kwargs)    
         
         # Load the .ui file
-        ui_path = Path(__file__).resolve().with_name("PyFocus.ui")
+        ui_path = Path(__file__).resolve().with_name("ColibriFocus.ui")
         if not ui_path.exists():
-            raise FileNotFoundError(f"PyFocus.ui is required for interactive mode: {ui_path}")
+            raise FileNotFoundError(f"ColibriFocus.ui is required for interactive mode: {ui_path}")
         uic.loadUi(str(ui_path), self)
                 
-        self.title = "PyFocus Automated Focusing v3.6"
+        self.title = "ColibriFocus Automated Focusing v3.6"
 
-        # Detach widgets loaded from PyFocus.ui before replacing the central widget.
+        # Detach widgets loaded from ColibriFocus.ui before replacing the central widget.
         # Otherwise setCentralWidget() may delete the old central widget and its children.
         self.Plot.setParent(None)
         self.Exposure_spinbox.setParent(None)
@@ -4015,7 +4015,7 @@ class Ui(QtWidgets.QMainWindow):
             "max_display_size": max_display_size,
             "intensity_threshold": 30,
             "colibrigrab_exe": str(Path.home() / "Documents" / "GitHub" / "ColibriGrab" / "ColibriGrab" / "ColibriGrab.exe"),
-            "grab_output_root": r"D:\PyFocus",
+            "grab_output_root": r"D:\ColibriFocus",
             "grab_temperature": -10,
             "grab_timeout": 120.0,
             "kill_flipilot": True,
@@ -4472,7 +4472,7 @@ class Ui(QtWidgets.QMainWindow):
         # print('Say what?')
 
     def clearDisplay(self):
-        print("Clearing PyFocus display.")
+        print("Clearing ColibriFocus display.")
 
         self.clearMeasurementPlotsOnly()
 
@@ -4784,7 +4784,7 @@ class Ui(QtWidgets.QMainWindow):
     def connectDevices(self):
         try:
             print('Using ColibriGrab.exe for image capture (12-bit HDR RR 2x2 RCD).')
-            print('No MaxIm/FLI camera COM connection is opened by PyFocus.')
+            print('No MaxIm/FLI camera COM connection is opened by ColibriFocus.')
         except Exception as e:
             print(f'ERROR:  {str(e)}')
 
@@ -5247,14 +5247,14 @@ class Ui(QtWidgets.QMainWindow):
     #   return image
 
 def main():
-    print("Starting PyFocus GUI...")
+    print("Starting ColibriFocus GUI...")
     app = QtWidgets.QApplication(sys.argv)
     window = Ui()
     sys.exit(app.exec_())
 
 
 def headless_autofocus(args):
-    """Run without QWidget or PyFocus.ui; suitable for an ACP subprocess."""
+    """Run without QWidget or ColibriFocus.ui; suitable for an ACP subprocess."""
     import json
     app = QtCore.QCoreApplication([sys.argv[0]])
     if args.output_json:
@@ -5325,16 +5325,16 @@ def headless_autofocus(args):
     return 0 if result.get("success",False) else 1
 
 if __name__ == '__main__':
-    arg_parser = argparse.ArgumentParser(description="PyFocus GUI and ColibriGrab autonomous focuser sweep")
+    arg_parser = argparse.ArgumentParser(description="ColibriFocus GUI and ColibriGrab autonomous focuser sweep")
     group = arg_parser.add_mutually_exclusive_group()
-    group.add_argument('-i', '--interactive', action='store_true', help='Launch PyFocus GUI')
+    group.add_argument('-i', '--interactive', action='store_true', help='Launch ColibriFocus GUI')
     group.add_argument('--autofocus', action='store_true', help='Run autofocus headlessly')
     arg_parser.add_argument('--exposure', type=float, default=0.025,
         help='Per-frame exposure in seconds; ColibriGrab -e uses integer milliseconds')
     arg_parser.add_argument('--binning', type=int, choices=[2], default=2,
         help='RCD reader currently supports HDR RR 2x2 only')
     arg_parser.add_argument('--colibrigrab-exe', help='Full path to ColibriGrab.exe')
-    arg_parser.add_argument('--grab-output-root', default=r'D:\PyFocus',
+    arg_parser.add_argument('--grab-output-root', default=r'D:\ColibriFocus',
         help='Dedicated capture folder separate from science observations')
     arg_parser.add_argument('--grab-temperature', type=int, default=-10,
         help='Value of ColibriGrab -t as used in local RunColibri')

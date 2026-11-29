@@ -14,7 +14,7 @@ def main():
     parser.add_argument('--exposure-ms', type=int, default=125)
     parser.add_argument('--temperature', type=int, default=-10)
     parser.add_argument('--timeout', type=float, default=120)
-    parser.add_argument('--output-root', default=r'D:\ColibriData\PyFocus\wsh_test')
+    parser.add_argument('--output-root', default=r'D:\ColibriData\ColibriFocus\wsh_test')
     parser.add_argument('--exe', default=str(Path.home() / 'Documents' / 'GitHub' / 'ColibriGrab' / 'ColibriGrab' / 'ColibriGrab.exe'))
     args = parser.parse_args()
     print('Camera-only test: no telescope/focuser commands. ColibriGrab must have exclusive camera access.', flush=True)

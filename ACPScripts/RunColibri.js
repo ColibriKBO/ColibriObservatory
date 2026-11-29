@@ -449,14 +449,14 @@ function runStartupCoarseAutofocus() {
         var appdata = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%");
 
         var project = user +
-            "\\Documents\\GitHub\\ColibriObservatory\\PyFocus\\ColibriGrab_Method";
+            "\\Documents\\GitHub\\ColibriObservatory\\ColibriFocus\\ColibriGrab_Method";
 
         var pyFile = project + "\\ColibriFocus.py";
         var grabExe = user +
             "\\Documents\\GitHub\\ColibriGrab\\ColibriGrab\\ColibriGrab.exe";
 
         var pythonExe = findPython(appdata);
-        var logDir = "D:\\PyFocus\\RunColibri_AF_Logs";
+        var logDir = "D:\\ColibriFocus\\RunColibri_AF_Logs";
         var id = String(new Date().getTime());
 
         makeFolder(logDir);
@@ -481,7 +481,7 @@ function runStartupCoarseAutofocus() {
             "--exposure", EXPOSURE,
             "--binning", "2",
             "--colibrigrab-exe", quote(grabExe),
-            "--grab-output-root", quote("D:\\PyFocus"),
+            "--grab-output-root", quote("D:\\ColibriFocus"),
             "--focuser-driver", quote("SeletekFocuser.Focuser"),
             "--step-size", FINE_STEP,
             "--coarse-multiplier", COARSE_MULTIPLIER,

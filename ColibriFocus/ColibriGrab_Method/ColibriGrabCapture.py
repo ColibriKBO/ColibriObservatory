@@ -1,4 +1,4 @@
-"""ColibriGrab acquisition adapter for PyFocus.
+"""ColibriGrab acquisition adapter for ColibriFocus.
 
 Only ColibriGrab controls the science camera; this module invokes the existing
 ColibriGrab.exe CLI, waits for termination, and decodes its saved RCD files.

@@ -1,4 +1,4 @@
-"""Pure analysis support for supervised PyFocus v3.
+"""Pure analysis support for supervised ColibriFocus v3.
 
 No camera, ASCOM, ACP or other hardware access occurs in this module.
 """
@@ -225,7 +225,7 @@ def compare_bidirectional_fine(forward_batches, reverse_batches, reference_stars
     # Region curves are diagnostic, NOT alternative authorization to move the
     # motor. Use the same common IDs for every region at every position.
     # Current Colibri acquisitions are 2x2 binned 2048x2048.
-    from PyFocusStarSelection import field_region
+    from ColibriFocusStarSelection import field_region
     regions = ('center','upper_left','upper_right','lower_left','lower_right')
     regional_ids = {name:[sid for sid in star_ids
                           if field_region(reference_stars[sid][0],
