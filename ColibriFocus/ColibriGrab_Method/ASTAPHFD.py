@@ -9,7 +9,7 @@ import math
 import subprocess
 import time
 import numpy as np
-from Convert_PyFocus_RCD_to_FITS import write_fits
+from Convert_ColibriFocus_RCD_to_FITS import write_fits
 from ColibriGrabCapture import read_rcd_high_gain
 
 DEFAULT_ASTAP = r'C:\Program Files\astap\astap.exe'
