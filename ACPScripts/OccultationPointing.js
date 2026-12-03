@@ -27,28 +27,30 @@ var fso, f1, ts;
 // ===== USER INPUT FROM OCCULT WATCHER =====
 //  ** Replace these with the Occult Watcher (OW) target occulting star coordinates, NOT the asteroid/occulter's coordinates. **
 
-var TARGET_NAME = "Takaoakihiro"; // Conventionally named after the occulting body
+var TARGET_NAME = "1999 RM110"; // Conventionally named after the occulting body
 
 // Event timing notes only:
-var EVENT_UTC = "2026-10-29 06:40:19 UTC";
-var EVENT_UTC_COMPACT = "20261029T064019UT";
+var EVENT_UTC = "2026-12-03 11:37:43 UTC";
+var EVENT_UTC_COMPACT = "20261203T113743UT";
+
+var START_UTC = "2026-12-03 11:22:43 UTC";
 
 var LogFile = "D:\\Logs\\ACP\\" + Util.FormatVar(Util.SysUTCDate, "yyyymmdd_HhNnSs") + "-OccultationPointing.log";
 
 // ** RA in j2000 hours/min/sec from OW: **
-var TARGET_RA_H = 2;
-var TARGET_RA_M = 24;
-var TARGET_RA_S = 23.7684;
+var TARGET_RA_H = 11;
+var TARGET_RA_M = 27;
+var TARGET_RA_S = 53.6;
 
 // ** Dec in j2000 deg/arcmin/arcsec from OW: **
 var TARGET_DEC_SIGN = -1;
-var TARGET_DEC_D = 7;
-var TARGET_DEC_M = 2;
-var TARGET_DEC_S = 10.23612;
+var TARGET_DEC_D = 0;
+var TARGET_DEC_M = 55;
+var TARGET_DEC_S = 10.7;
 
 // Higher level camera settings are handled in the ColibriGrab or in via the command func that calls it below. 
 var exposureMs = 25;
-var durationSeconds = 20 * 60; // 30 minute run: Start at 06:49 UT if you want +/- 15 min from the event time of 07:04 UT.
+var durationSeconds = 30 * 60; // 30 minute run: Start at 06:49 UT if you want +/- 15 min from the event time of 07:04 UT.
 
 // Number of dark frames to collect
 var N_DarkFrames = 10;
@@ -1181,8 +1183,54 @@ function runOccultationColibriGrab(targetName, eventUTC, exposureMs, durationSec
     ts.WriteLine(Util.SysUTCDate + " INFO: Occultation ColibriGrab run finished.");
 }
 
+function waitUntilUTC(startUTC)
+{
+    var m = startUTC.match(
+        /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) UTC$/
+    );
+
+    if (!m)
+        throw new Error("Invalid START_UTC format.");
+
+    var startTime = Date.UTC(
+        Number(m[1]),
+        Number(m[2]) - 1,
+        Number(m[3]),
+        Number(m[4]),
+        Number(m[5]),
+        Number(m[6])
+    );
+
+    Console.PrintLine("Entering standby mode.");
+    Console.PrintLine("Scheduled start: " + startUTC);
+    ts.WriteLine(Util.SysUTCDate + " INFO: Waiting until " + startUTC);
+
+    while (new Date().getTime() < startTime)
+    {
+        var remaining = Math.ceil(
+            (startTime - new Date().getTime()) / 1000
+        );
+
+        var h = Math.floor(remaining / 3600);
+        var m = Math.floor((remaining % 3600) / 60);
+        var s = remaining % 60;
+
+        Console.PrintLine(
+            "Standby: " + h + "h " + m + "m " + s + "s remaining."
+        );
+
+        Util.WaitForMilliseconds(
+            Math.min(30000, remaining * 1000)
+        );
+    }
+
+    Console.PrintLine("Countdown complete. Starting observation.");
+    ts.WriteLine(Util.SysUTCDate + " INFO: Standby complete.");
+}
+
 function main()
 {
+    waitUntilUTC(START_UTC);
     var targetRAHours = hmsToHours(TARGET_RA_H, TARGET_RA_M, TARGET_RA_S);
     var targetDecDeg  = dmsToDeg(TARGET_DEC_SIGN, TARGET_DEC_D, TARGET_DEC_M, TARGET_DEC_S);
 
