@@ -18,7 +18,12 @@ var STARTUP = {
     Checklist: {
         Enabled: true,
         WebAppUrl: "https://script.google.com/macros/s/AKfycbz-kFtjFZQO_Igrf8OmsEiJkNs4dSAVIN0TStCDLs8pwEpqSLPu9UVXd2HCU4JBxF_kzg/exec", // Deployed Apps Script /exec URL, identical on all PCs.
-        Token: "a6fc20ace90e4e80b4cf5812f70bf29008fb2d4f8d994686a4aca35ad3531540", // This PC's token from setupStartupAutomation().         
+        Token: "", // Filled automatically from this PC's hostname.
+        TokenByComputer: {
+            REDBIRD: "a6fc20ace90e4e80b4cf5812f70bf29008fb2d4f8d994686a4aca35ad3531540",
+            GREENBIRD: "c75a5bac4aa04247900de917c32b075087b1152a00b64afc91c9d8048bf25f73",
+            BLUEBIRD: "e1a2c5edd9f94431a03927e48e0675afab2722bb18bd46feb26e11c39e13a4d6"
+        },         
         BatchTag: "nightly", // Same on all three PCs. Use a new tag for a separate test.
         ObservingDate: "",   // Blank: receiver assigns the observing night in Ontario.
         Operator: "Colibri automation",
@@ -119,6 +124,17 @@ function checklistBootUtc(raw)
         Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])) - offset * 60000));
 }
 
+function writeStartupReadiness(context, ready)
+{
+    var file = context.fso.CreateTextFile(
+        "D:\\Logs\\ColibriStartup\\StartupReady.txt", true, false);
+
+    try {
+        file.WriteLine(ready ? startupBootId() : "NOT_READY");
+    }
+    finally { file.Close(); }
+}
+
 function checklistUploadError(message)
 {
     var error = new Error(message);
@@ -164,6 +180,12 @@ function checklistUpload(raw, machine, attemptId, sequence)
 function createChecklistReporter(context, log, getWmi)
 {
     if (!STARTUP.Checklist.Enabled) return null;
+    var computer = context.shell
+        .ExpandEnvironmentStrings("%COMPUTERNAME%").toUpperCase();
+
+    STARTUP.Checklist.Token =
+        STARTUP.Checklist.TokenByComputer[computer] || "";
+        
     var keys = ["restart", "weather_script", "power", "telescope", "focuser",
         "weather_connection", "pointing", "camera", "ready"];
     var report = {
@@ -1243,6 +1265,17 @@ function prepare(context)
         restoreStartupPark2(context, scope);
         verifyStandby(context, scope);
         log(context, "Park 2 and closed-shutter standby state verified.");
+
+        if (!STARTUP.RequirePark2 || !STARTUP.RequireShutterClosed)
+            throw new Error(
+                "Weather deferral requires verified Park 2 and a closed shutter.");
+
+        Weather.DisableUnsafeInterrupts(5);
+        context.weatherDeferred = true;
+
+        log(context,
+            "Weather interrupts deferred for closed-dome startup; maximum 5 minutes.");
+
         checklistPassed(context, "telescope", "ACP telescope connected; Park 2 standby and configured shutter checks passed.");
     }
 
@@ -1275,6 +1308,7 @@ function prepare(context)
 
     checklistStage(context, "camera");
     var cameraPassed = cameraInitialize(context);
+    context.cameraPassed = cameraPassed;
     if (cameraPassed) checklistPassed(context, "camera", STARTUP.CameraTest.Iterations + " iteration(s), " +
         STARTUP.CameraTest.FramesPerIteration + " RCDs each; every count and size matched " + STARTUP.CameraTest.ExpectedRcdBytes + " bytes. Pilot initialization/closure completed.");
     else checklistCall(context, "step", "camera", "skipped", "Camera startup test disabled; no camera readiness is claimed.");
@@ -1364,6 +1398,8 @@ function main()
     try
     {
         context = createContext();
+        if (STARTUP.Mode === "PREPARE")
+            writeStartupReadiness(context, false);
         log(context, "Colibri ACP startup v2.5; Mode=" + STARTUP.Mode +
             "; computer=" + context.shell.ExpandEnvironmentStrings("%COMPUTERNAME%"));
         log(context, "Startup log: " + context.logPath);
@@ -1408,6 +1444,11 @@ function main()
 
             if (STARTUP.StartRunColibri)
             {
+                if (!context.cameraPassed || !context.weatherDeferred)
+                    throw new Error(
+                        "Startup readiness is incomplete; RunColibri will not be started.");
+
+                writeStartupReadiness(context, true);
                 log(context, "Starting RunColibri: " + runPath);
                 checklistCall(context, "handoff", "requested");
                 Util.ChainScript(runPath);
@@ -1418,6 +1459,11 @@ function main()
     }
     catch (error)
     {
+        if (context !== null && STARTUP.Mode === "PREPARE")
+        {
+            try { writeStartupReadiness(context, false); }
+            catch (ignoredReadiness) {}
+        }
         var message = "ACP startup stopped: " + errorText(error);
         if (context !== null && context.capture !== null)
         {
@@ -1435,5 +1481,13 @@ function main()
         checklistCall(context, "fail", errorText(error));
         // Do not retry an Abort, disconnect shared devices, or attempt motion recovery.
         throw error;
+    }
+    finally
+    {
+        if (context !== null && context.weatherDeferred)
+        {
+            try { log(context, "Restoring ACP weather interrupts."); }
+            finally { Weather.EnableUnsafeInterrupts(); }
+        }
     }
 }
