@@ -1286,11 +1286,7 @@ function prepare(context)
             throw new Error(
                 "Weather deferral requires verified Park 2 and a closed shutter.");
 
-        Weather.DisableUnsafeInterrupts(5);
-        context.weatherDeferred = true;
-
-        log(context,
-            "Weather interrupts deferred for closed-dome startup; maximum 5 minutes.");
+    
 
         checklistPassed(context, "telescope", "ACP telescope connected; Park 2 standby and configured shutter checks passed.");
     }
@@ -1303,6 +1299,20 @@ function prepare(context)
             if (!Util.WeatherConnected) Util.WeatherConnected = true;
             return Util.WeatherConnected && Weather.Available;
         }, STARTUP.WeatherReadyWaitMs);
+
+        if (!STARTUP.ConnectTelescope ||
+            !STARTUP.RequirePark2 ||
+            !STARTUP.RequireShutterClosed)
+            throw new Error("Closed-dome standby verification required.");
+
+        verifyStandby(context, Util.ScriptTelescope);
+
+        Weather.DisableUnsafeInterrupts(5);
+        context.weatherDeferred = true;
+
+        log(context,
+            "Weather connected; unsafe interrupts deferred for closed-dome startup.");
+
         var safe = Weather.Safe;
         if (typeof safe !== "boolean")
             throw new Error("Weather source did not return a valid Safe boolean.");
