@@ -6,11 +6,99 @@
 // Preserves the saved model. No training, GoTo, or elevation-setting changes.
 // Leaves tracking ON after success; begin your normal observing script promptly.
 
+var syncLogFile = "";
+var syncLogPrefix = "COLIBRI_STARTUP_LOG|";
+var syncLogArgument = Util.ChainParameter;
+
+if (syncLogArgument != null &&
+    String(syncLogArgument).indexOf(syncLogPrefix) === 0)
+{
+    syncLogFile = String(syncLogArgument).substring(syncLogPrefix.length);
+    Util.ChainParameter = "";
+}
+
+function syncPrint(message)
+{
+    var d = new Date();
+    function p(n) { return ("0" + n).slice(-2); }
+
+    var line = d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" +
+        p(d.getUTCDate()) + "T" + p(d.getUTCHours()) + ":" +
+        p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + "Z  " + message;
+
+    Console.PrintLine(line);
+    if (!syncLogFile) return; // Standalone run: console only.
+
+    var fso = new ActiveXObject("Scripting.FileSystemObject");
+    if (!/\.log$/i.test(syncLogFile) || !fso.FileExists(syncLogFile))
+    {
+        syncLogFile = "";
+        throw new Error("The startup log is missing or invalid.");
+    }
+
+    var file = null;
+    try
+    {
+        file = fso.OpenTextFile(syncLogFile, 8, false, 0);
+        file.WriteLine(line);
+    }
+    catch (loggingError)
+    {
+        syncLogFile = "";
+        throw loggingError;
+    }
+    finally
+    {
+        if (file !== null) file.Close();
+    }
+}
+if (syncLogArgument != null &&
+    String(syncLogArgument).indexOf(syncLogPrefix) === 0)
+{
+    syncLogFile = String(syncLogArgument).substring(syncLogPrefix.length);
+    Util.ChainParameter = "";
+}
+
+function syncPrint(message)
+{
+    var d = new Date();
+    function p(n) { return ("0" + n).slice(-2); }
+
+    var line = d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" +
+        p(d.getUTCDate()) + "T" + p(d.getUTCHours()) + ":" +
+        p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + "Z  " + message;
+
+    Console.PrintLine(line);
+    if (!syncLogFile) return; // Standalone run: console only.
+
+    var fso = new ActiveXObject("Scripting.FileSystemObject");
+    if (!/\.log$/i.test(syncLogFile) || !fso.FileExists(syncLogFile))
+    {
+        syncLogFile = "";
+        throw new Error("The startup log is missing or invalid.");
+    }
+
+    var file = null;
+    try
+    {
+        file = fso.OpenTextFile(syncLogFile, 8, false, 0);
+        file.WriteLine(line);
+    }
+    catch (loggingError)
+    {
+        syncLogFile = "";
+        throw loggingError;
+    }
+    finally
+    {
+        if (file !== null) file.Close();
+    }
+}
 var PARK2_SETTLE_TIMEOUT_MS = 15000;
 
 function printPark2State(scope, label)
 {
-    Console.PrintLine(label + ": Connected=" + scope.Connected +
+    syncPrint(label + ": Connected=" + scope.Connected +
         ", AtPark=" + scope.AtPark + ", Slewing=" + scope.Slewing +
         ", Tracking=" + scope.Tracking);
 }
@@ -18,7 +106,7 @@ function printPark2State(scope, label)
 function waitForPark2Idle(scope, label)
 {
     if (!scope.Slewing) return;
-    Console.PrintLine(label + ": waiting up to 15 seconds for Slewing=false.");
+    syncPrint(label + ": waiting up to 15 seconds for Slewing=false.");
     var waited = 0;
     while (scope.Slewing && waited < PARK2_SETTLE_TIMEOUT_MS)
     {
@@ -28,7 +116,7 @@ function waitForPark2Idle(scope, label)
     printPark2State(scope, label + " after wait");
     if (scope.Slewing)
     {
-        Console.PrintLine(label + ": Alt=" + scope.Altitude +
+        syncPrint(label + ": Alt=" + scope.Altitude +
             " deg, Az=" + scope.Azimuth + " deg.");
         throw new Error(label + ": Slewing stayed true for 15 seconds. " +
             "No sync was issued. Check the AP driver's motion status before retrying.");
@@ -40,7 +128,7 @@ function checkPark2Position(scope, label)
     var altitude = Number(scope.Altitude);
     var azimuth = Number(scope.Azimuth);
     var azError = Math.abs(((azimuth - 90 + 540) % 360) - 180);
-    Console.PrintLine(label + ": Alt=" + altitude + " deg, Az=" + azimuth + " deg.");
+    syncPrint(label + ": Alt=" + altitude + " deg, Az=" + azimuth + " deg.");
     if (!isFinite(altitude) || !isFinite(azimuth) ||
         Math.abs(altitude) > 2 || azError > 2)
         throw new Error(label + ": reported direction is not near Park 2 (Alt 0, Az 90).");
@@ -63,7 +151,7 @@ function main()
         if (!fso.FileExists(model))
             throw new Error("Active pointing model not found at: " + model +
                 ". Check the active model's file location before continuing.");
-        Console.PrintLine("Using saved pointing model: " + model);
+        syncPrint("Using saved pointing model: " + model);
 
         if (scope.Connected)
         {
@@ -90,7 +178,7 @@ function main()
             // Accept this transition only after validating the parked pose BEFORE
             // our own reconnect. The reported direction is rechecked below.
             unparkAttempted = true;
-            Console.PrintLine("Reconnect changed AtPark to false; checking the previously verified Park 2 reference.");
+            syncPrint("Reconnect changed AtPark to false; checking the previously verified Park 2 reference.");
         }
         if (!scope.CanUnpark || !scope.CanSync || !scope.CanSetTracking)
             throw new Error("The driver must support Unpark, Sync, and tracking control.");
@@ -102,7 +190,7 @@ function main()
             scope.Unpark();
         }
         else
-            Console.PrintLine("Already unparked after reconnect; skipping the extra Unpark call.");
+            syncPrint("Already unparked after reconnect; skipping the extra Unpark call.");
         waitForPark2Idle(scope, "After unpark");
         if (scope.AtPark)
             throw new Error("The telescope did not unpark.");
@@ -118,11 +206,35 @@ function main()
         if (!isFinite(ra) || !isFinite(dec) ||
             ra < 0 || ra >= 24 || dec < -90 || dec > 90)
             throw new Error("The driver returned invalid RA/Dec coordinates.");
-        Console.PrintLine("Initial ACP sync: RA " + ra + " h, Dec " + dec + " deg.");
+        syncPrint("Initial ACP sync: RA " + ra + " h, Dec " + dec + " deg.");
         scope.SyncToCoordinates(ra, dec);
 
-        Console.PrintLine("Park 2 startup sync completed. Tracking is ON.");
-        Console.PrintLine("Start your normal observing script now; no GoTo was issued here.");
+        scope.Tracking = false;
+        if (scope.Tracking)
+            throw new Error("Tracking did not stop after the initial sync.");
+
+        scope.Park(); // AP driver: Park To = Park 2.
+        var parkWait = 0;
+
+        while (scope.Connected &&
+            (!scope.AtPark || scope.Slewing) &&
+            parkWait < 30000)
+        {
+            Util.WaitForMilliseconds(500);
+            parkWait += 500;
+        }
+
+        if (!scope.Connected || !scope.AtPark ||
+            scope.Slewing || scope.Tracking)
+            throw new Error("Could not verify parked standby after sync.");
+
+        checkPark2Position(scope, "After standby park");
+
+        if (Number(Dome.ShutterStatus) !== 1)
+            throw new Error("Shutter is not reported closed after sync.");
+
+        syncPrint("Initial sync completed; Park 2, tracking OFF, shutter CLOSED.");
+        syncPrint("Keep ACP connected while waiting for evening.");
     }
     catch (error)
     {
@@ -132,7 +244,7 @@ function main()
             try { if (scope.Connected && !scope.AtPark) scope.Tracking = false; }
             catch (ignored) {}
         }
-        Console.PrintLine("Park 2 startup sync stopped: " +
+        syncPrint("Park 2 startup sync stopped: " +
             (error.description || error.message || String(error)));
         throw error;
     }
