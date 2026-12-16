@@ -1015,6 +1015,22 @@ function cancelOwnedCapture(context)
     context.capture = null;
 }
 
+function startupBootId()
+{
+    var locator = new ActiveXObject("WbemScripting.SWbemLocator");
+    var service = locator.ConnectServer(".", "root\\cimv2");
+    var rows = new Enumerator(service.ExecQuery(
+        "SELECT LastBootUpTime FROM Win32_OperatingSystem"));
+
+    if (rows.atEnd()) throw new Error("Cannot read Windows boot time.");
+
+    var id = String(rows.item().LastBootUpTime);
+    if (!/^\d{14}\.\d{6}[+-]\d{3}$/.test(id))
+        throw new Error("Invalid Windows boot time.");
+
+    return id;
+}
+
 function validateRcdFiles(context, folder, expectedCount, expectedBytes)
 {
     var count = 0, bad = 0;
