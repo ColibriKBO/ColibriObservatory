@@ -96,6 +96,42 @@ function syncPrint(message)
 }
 var PARK2_SETTLE_TIMEOUT_MS = 15000;
 
+var PARK2_TEST_ONLY = true;
+
+function readPark2AP(s)
+{
+    var r = String(s.CommandString(":GR#", true));
+    var d = String(s.CommandString(":GD#", true));
+
+    if (!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?#?$/.test(r) ||
+        !/^[+-]0[0-2]\*[0-5]\d:[0-5]\d(\.\d+)?#?$/.test(d))
+        throw new Error("Unexpected Park 2 reply " + r + " / " + d);
+
+    return {
+        ra: Util.HMS_Hours(r),
+        dec: Util.DMS_Degrees(d)
+    };
+}
+
+function park2Gap(a, b)
+{
+    var h = Math.abs(a.ra - b.ra);
+
+    return Math.max(
+        Math.min(h, 24 - h) * 54000,
+        Math.abs(a.dec - b.dec) * 3600
+    );
+}
+
+function guardPark2(s)
+{
+    if (!s.Connected || s.AtPark || s.Slewing || !s.CanPark ||
+        Number(Dome.ShutterStatus) !== 1 || Dome.Slewing)
+        throw new Error("Park 2 conditions changed.");
+
+    checkPark2Position(s, "Park 2 check");
+}
+
 function printPark2State(scope, label)
 {
     syncPrint(label + ": Connected=" + scope.Connected +
@@ -162,6 +198,11 @@ function main()
                 throw new Error("Park the telescope at Park 2 before running this startup sync.");
             checkPark2Position(scope, "Before reconnect");
             verifiedPark2BeforeReconnect = true;
+            if (scope.Tracking || !scope.CanPark || Dome.Slewing ||
+                Number(Dome.ShutterStatus) !== 1)
+                throw new Error("Check tracking, park support and dome.");
+
+            readPark2AP(scope);
             scope.Connected = false;
         }
         scope.Connected = true; // Establish ACP's new initial-sync sequence.
@@ -194,20 +235,79 @@ function main()
         waitForPark2Idle(scope, "After unpark");
         if (scope.AtPark)
             throw new Error("The telescope did not unpark.");
-        if (!scope.Tracking) scope.Tracking = true;
-        if (!scope.Tracking)
-            throw new Error("The telescope did not start tracking.");
-        checkPark2Position(scope, "Before initial sync");
+        guardPark2(scope);
 
-        // Preserve the native coordinate frame restored from Last Parked.
-        // This activates ACP correction; it is not a new sky measurement.
-        var ra = Number(scope.RightAscension);
-        var dec = Number(scope.Declination);
-        if (!isFinite(ra) || !isFinite(dec) ||
-            ra < 0 || ra >= 24 || dec < -90 || dec > 90)
-            throw new Error("The driver returned invalid RA/Dec coordinates.");
-        syncPrint("Initial ACP sync: RA " + ra + " h, Dec " + dec + " deg.");
-        scope.SyncToCoordinates(ra, dec);
+        if (!scope.Tracking)
+            scope.Tracking = true;
+
+        var last = null;
+        var sample = null;
+        var reason = "No agreement";
+
+        for (var i = 0; i < 10; i++)
+        {
+            Util.WaitForMilliseconds(1200);
+
+            guardPark2(scope);
+
+            if (!scope.Tracking)
+            {
+                reason = "Tracking stopped";
+                break;
+            }
+
+            try
+            {
+                var a = {
+                    ra: scope.RightAscension,
+                    dec: scope.Declination
+                };
+
+                if (typeof a.ra !== "number" ||
+                    typeof a.dec !== "number" ||
+                    !isFinite(a.ra) || !isFinite(a.dec) ||
+                    a.ra < 0 || a.ra >= 24 ||
+                    Math.abs(a.dec) >= 3)
+                    throw new Error("Invalid ACP coordinates");
+
+                var b = readPark2AP(scope);
+                var gap = park2Gap(a, b);
+
+                syncPrint("ACP RA " + a.ra +
+                    ", AP RA " + b.ra +
+                    ", max difference " +
+                    gap.toFixed(2) + " arcsec");
+
+                if (gap <= 3 && last && park2Gap(last, b) <= 3)
+                {
+                    sample = a;
+                    break;
+                }
+
+                last = gap <= 3 ? b : null;
+            }
+            catch (e)
+            {
+                reason = e.description || e.message || String(e);
+                break;
+            }
+        }
+
+        guardPark2(scope);
+
+        if (!scope.Tracking)
+        {
+            sample = null;
+            reason = "Tracking stopped";
+        }
+
+        if (sample && !PARK2_TEST_ONLY)
+        {
+            syncPrint("Initial ACP sync: RA " +
+                sample.ra + " h, Dec " + sample.dec + " deg.");
+
+            scope.SyncToCoordinates(sample.ra, sample.dec);
+        }
 
         scope.Tracking = false;
         if (scope.Tracking)
@@ -232,6 +332,14 @@ function main()
 
         if (Number(Dome.ShutterStatus) !== 1)
             throw new Error("Shutter is not reported closed after sync.");
+
+        if (!sample)
+            throw new Error("Parked without sync. " + reason);
+
+        if (PARK2_TEST_ONLY)
+            throw new Error(
+                "TEST PASSED. Parked without sync. Startup intentionally stopped."
+            );
 
         syncPrint("Initial sync completed; Park 2, tracking OFF, shutter CLOSED.");
         syncPrint("Keep ACP connected while waiting for evening.");
