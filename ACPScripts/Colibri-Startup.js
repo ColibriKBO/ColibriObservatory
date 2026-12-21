@@ -8,7 +8,7 @@
 // PREPARE may power slots 1-3 ON and run the configured camera initialization test.
 
 var STARTUP = {
-    Mode: "PREPARE",                 // PREVIEW, PREPARE, or REPORT_ONLY (resend latest result)
+    Mode: "REPORT_ONLY",                 // PREVIEW, PREPARE, or REPORT_ONLY (resend latest result)
     ConnectTelescope: true,           // ACP also manages its configured dome connection
     ConnectWeather: true,             // Uses ACP's existing weather-server selection
     ConnectCamera: false,             // Keep false for the first ColibriGrab standby test
