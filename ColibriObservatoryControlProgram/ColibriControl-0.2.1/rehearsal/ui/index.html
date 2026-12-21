@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="{{TOKEN}}">
+<title>Colibri Control · Elginfield</title>
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="data:,"><script src="/app.js" defer></script>
+</head><body>
+<header>
+<div class="bar">
+<div class="brand"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M2 4l24 15-9 2L2 4Zm7 15 11 4-4 5-7-9Zm8 17 5-13 7-6 10-1-10 4-12 16Z" fill="currentColor"/><path d="M13 5l12 11-3-11-1 5z" fill="#f5fbff"/></svg>Colibri <span>Control</span></div>
+<nav id="tabs"><button data-view="overview">Overview</button><button data-view="plan">Night plan</button><button data-view="recovery">Recovery</button><button data-view="checks">Data checks</button><button data-view="journal">Journal</button></nav>
+<div class="badge"><i></i> Simulation</div>
+</div>
+</header>
+<main>
+<div class="strip"><div><b>Elginfield Observatory</b><span class="subsite">43.1933° N &nbsp; 81.3160° W</span></div><div class="utc"><span>Simulation clock</span><b id="utc">—</b></div></div>
+<div role="alert" id="disconnected" hidden></div>
+<div id="alerts"></div>
+<section id="overview" class="page">
+<div class="heading"><div><h1>Array overview</h1><p id="subtitle">No hardware connections. All device states are simulated.</p></div>
+<div class="actions"><select id="speed" aria-label="Simulation speed"><option value="1">1× speed</option><option value="10">10× speed</option><option value="30">30× speed</option><option value="120">120× speed</option><option value="600">600× speed</option></select><button data-act="reset" class="reset">Reset</button><button class="primary" id="start" data-act="start">▶ &nbsp;Start rehearsal</button><button class="danger" data-act="stop" id="stop">■ &nbsp; Stop &amp; secure</button></div></div>
+<div id="birds" class="trio"></div>
+<div class="grid wide">
+<article id="skycard"><div class="flex"><div><div class="eyebrow" id="skytitle"></div><h2 id="fieldname">Field</h2></div><button class="link" data-view="plan">Edit plan &nbsp;↗</button></div>
+<div id="coords" class="numbers"></div>
+<div id="chart"></div><div class="legend"><span>Target altitude</span><span>Moon separation</span><span>Altitude limit</span><small>Approximate · UTC</small></div>
+</article>
+<article><div class="flex"><h2 id="seqtitle">Sequence</h2><button class="link" data-view="recovery">Fault drills ↗</button></div>
+<div id="steps"></div><div id="extra"></div>
+</article>
+</div>
+<article class="timeline"><div class="flex"><h2>Recent events</h2><button class="link" data-view="journal">Full journal ↗</button></div><div id="recent"></div></article>
+</section>
+<section class="page" id="plan" hidden>
+<div class="heading"><div><h1>Night plan</h1><p>UTC throughout. Start times include setup. An occultation reserves its telescope first.</p></div><div class="actions"><button data-act="example" class="edit">Load example</button><button id="loadPlan" class="edit">Open plan</button><input hidden type="file" id="planFile" accept=".json"><button id="savePlan">Save JSON ↓</button></div></div>
+<div class="grid planner">
+<article><h2 id="formtitle">Add an observation</h2>
+<form id="job">
+<label>Observing mode<select name="kind"><option value="survey">Colibri survey</option><option value="single">Single target</option><option value="occultation">Occultation</option><option value="opposition">Anti-solar survey</option></select></label>
+<label>Field name<input name="name" value="Survey field 02" maxlength="64" required></label>
+<div class="two" id="radec"><label>RA · J2000<input name="ra" value="06:00:00" required></label><label>Dec · J2000<input name="dec" value="+32:30:00" required></label></div>
+<p id="coordhelp">RA accepts HH:MM:SS or degrees. Use signed degrees or DD:MM:SS for Dec.</p>
+<div class="two"><label>Setup starts · UTC<input type="datetime-local" step="1" name="start" value="2026-12-21T03:45:00" required></label>
+<label>Science minutes<input name="runs" value="30" type="number" min="1" max="900" step="1" required></label></div>
+<label id="eventlabel" hidden>Predicted event · UTC<input type="datetime-local" step="1" name="event" value="2026-12-21T04:00:00"></label>
+<label id="endlabel">Hard stop · UTC (optional)<input type="datetime-local" step="1" name="until"></label>
+<fieldset id="choose"><legend>Telescopes</legend><label><input name="birds" type="checkbox" value="GREENBIRD" checked>Greenbird</label><label><input name="birds" type="checkbox" value="REDBIRD" checked>Redbird</label><label><input name="birds" type="checkbox" value="BLUEBIRD" checked>Bluebird</label></fieldset>
+<div class="well" id="prediction">Checking target…</div>
+<div class="actions"><button class="primary edit" type="submit" id="add">Add to queue</button><button type="button" id="cancelEdit" hidden>Cancel edit</button></div></form>
+</article>
+<div class="stack"><article><div class="flex"><h2>Observation queue</h2><button data-view="overview" class="link">Overview ↗</button></div><div id="queue"></div>
+<p>Changing the plan resets this rehearsal. Previous events stay in the journal.</p></article>
+<article><h2>Import a Colibri schedule</h2><p>Choose the telescopes on the form. Import replaces the queue. Check the source epoch before using Gaia coordinates as J2000.</p>
+<label>Output from run_scheduler.py<textarea id="schedule" rows="5" placeholder="=== SCHEDULE BEGIN ===&#10;name,ra_deg,dec_deg,start_jd,alt,az,ha,airmass,score,nstars&#10;…&#10;=== SCHEDULE END ==="></textarea></label>
+<label>Final segment ends · UTC<input type="datetime-local" id="nightend" step="1" value="2026-12-21T11:00:00"></label>
+<button class="edit" id="importSchedule">Replace queue from schedule</button></article></div>
+</div></section>
+<section class="page" id="recovery" hidden>
+<div class="heading"><div><h1>Crash recovery</h1><p>Practice a PC restart or lost telemetry. All devices on this page are simulated.</p></div>
+<div class="actions"><button class="reset" data-act="reset">Reset</button><button class="primary" data-act="start">▶ &nbsp;Start rehearsal</button><button class="danger" data-act="stop">■ &nbsp;Stop &amp; secure</button></div></div>
+<div id="evidence"></div>
+<div class="grid equal"><article>
+<h2>Fault drill</h2><label><input type="checkbox" id="clearance"> Assume independently verified shutter clearance for this drill</label><p>Set before starting. With clearance, weather closure can precede parking. Otherwise an unconfirmed park blocks shutter movement.</p><p>Inject during a rehearsal. Weather affects all units. Other faults affect the selected unit.</p>
+<div class="two"><label>Telescope<select id="unit"><option value="BLUEBIRD">Bluebird</option><option value="GREENBIRD">Greenbird</option><option value="REDBIRD">Redbird</option></select></label>
+<label>Scenario<select id="scenario"></select></label></div>
+<div class="well" id="scenariohelp"></div>
+<button id="inject" class="amber">Inject simulated fault</button>
+<div id="why"></div>
+</article><article><div class="flex"><h2>Independent watchdog</h2><span class="tag caution">Separate process</span></div>
+<p>The receiver runs on a second computer. It records missed heartbeats, sender restarts and failed health checks. Its alarm stays active when packets resume.</p>
+<div class="well">A heartbeat cannot prove Park 2 or shutter closure. The receiver sends no motion or power commands.</div>
+<p>Use the watchdog guide in the package for a loopback test and a two-machine drill. Import a saved receiver report under Data checks.</p><button class="link" data-view="checks">Inspect a report ↗</button>
+</article></div>
+<article class="timeline"><div class="flex"><h2>Recovery events</h2><button class="link" data-view="journal">All events ↗</button></div><div id="recoverylog"></div></article>
+</section>
+<section class="page" id="checks" hidden>
+<div class="heading"><div><h1>Data checks</h1><p>Inspect real files locally. Imported evidence stays separate from simulated devices.</p></div></div>
+<div class="grid equal"><article>
+<h2>Inspect a report</h2><div id="drop"><div class="fileicon">⇩</div><h3>Drop a report here</h3><p>JSON, PairedUTC CSV or AP driver log · up to 16 MB</p>
+<input type="file" hidden accept=".csv,.log,.json,.txt" id="reportFile"><button class="primary" id="chooseFile">Choose file</button></div>
+<div id="filenames"></div><h3>Supported sources</h3>
+<ul><li>Colibri startup v2.5 checklist JSON</li><li>AP ASCOM driver log with controller firmware</li><li>Paired camera and host UTC CSV</li><li>PC inventory, ACP snapshot or RCD audit</li><li>Independent watchdog status JSON</li></ul>
+</article><article id="report"><h2>Results</h2><p>Choose a completed file from a telescope PC or the included examples. No device connection is required.</p></article></div>
+</section>
+<section class="page" id="journal" hidden>
+<div class="heading"><div><h1>Event journal</h1><p>Most recent 5,000 simulation events. Export includes all saved sessions and wall times.</p></div><div class="actions">
+<select id="filter" aria-label="Filter by instrument"><option value="">All units</option><option>ARRAY</option><option>GREENBIRD</option><option>REDBIRD</option><option>BLUEBIRD</option></select>
+<select id="severity" aria-label="Filter by severity"><option value="">All levels</option><option value="critical">Critical</option><option value="warn">Warnings</option><option value="ok">Confirmed</option></select>
+<button id="export">Export JSON ↓</button></div></div>
+<article><div id="logrows"></div></article>
+</section>
+<footer>Colibri Control &nbsp;·&nbsp; 0.1 engineering build<span>Local only &nbsp; / &nbsp; Hardware control disabled</span></footer>
+</main><div id="toast" role="status" hidden></div>
+</body></html>

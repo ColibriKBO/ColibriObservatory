@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="{{TOKEN}}"><title>Colibri Control · Observatory</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 46 44" width="46" height="44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 37h39M7 37V26a16 16 0 0 1 17-16l-6 12 7 4 8-12a16 16 0 0 1 6 12v11M7 29h32"/><path d="M22 19 31 5l5 3-9 14zM29 4l9 5"/></g><circle cx="9" cy="8" r="2.3" fill="currentColor"/></svg><div><strong>Colibri <b>Control</b></strong><small>Elginfield Observatory</small></div></div>
+<nav aria-label="Console"><button data-view="manual" class="chosen">Control</button><button data-view="equipment">Equipment</button><button data-view="events">Journal</button><button data-view="guide">Guide</button></nav>
+<div class="time"><span id="mode">CONNECTING</span><span id="utc">— UTC</span></div>
+</div></header>
+<main>
+<div id="banner">Establishing station identities…</div>
+<div id="alarm" role="alert" hidden></div>
+<section id="manual">
+<div class="toolbar"><div><h1>Array overview</h1><span class="note" id="count"></span></div><div class="row"><button id="all">All paired</button><button id="none">Clear</button></div></div>
+<div id="birds"></div>
+<div class="toolbar scope"><div><span class="eyebrow">Selected</span> <strong id="selection">None</strong></div><button class="danger" id="stop">■ &nbsp; Abort ordinary motion</button></div>
+<div id="notice" role="status" hidden></div>
+<div class="work">
+<article class="enclosure">
+<h2><span>01</span> Dome &amp; shutter</h2>
+<div class="two"><button class="action" data-op="open">Open shutter</button><button data-op="close">Close shutter</button></div>
+<div class="two"><button data-op="follow">Slave on</button><button data-op="release">Slave off</button></div>
+<div class="two"><button data-op="home">Find home</button><button data-op="domepark">Park dome</button></div>
+<div class="two"><label>Azimuth °<input type="number" min="0" max="359.99" step="any" id="domeAz" placeholder="0 to &lt;360"></label><button data-op="rotate">Rotate dome</button></div>
+<p class="hint">For independent rotation, confirm Park 2 and turn slaving off. Watch physical shutter travel.</p>
+</article>
+<article class="mount">
+<h2><span>02</span> Mount</h2>
+<div class="two"><button data-op="unpark">Unpark</button><button data-op="park">Park mount</button></div>
+<div class="two"><button data-op="track">Tracking on</button><button data-op="off">Tracking off</button></div>
+<hr>
+<button class="secure" data-op="secure">Park &amp; close</button>
+<p class="hint">Waits for Park 2, releases slaving, then closes the shutter. Check the camera view. Dome rotation is a separate command.</p>
+</article>
+<article class="point">
+<h2><span>03</span> Manual pointing <button class="small right" id="load">Load plan</button></h2>
+<input id="file" type="file" accept=".json" hidden>
+<div class="two"><label>Field<select id="preset"><option value="">Manual entry</option></select></label>
+<label>Coordinates<select id="frame"><option value="j2000">J2000</option><option value="horizontal">Altitude / azimuth</option></select></label></div>
+<div class="two" id="j2"><label>RA · hh:mm:ss or °<input type="text" id="ra" placeholder="05:35:17.3" autocomplete="off"></label><label>Dec · ±dd:mm:ss or °<input type="text" id="dec" placeholder="−05:23:28" autocomplete="off"></label></div>
+<div class="two" id="horiz" hidden><label>Altitude °<input type="number" step="any" id="alt"></label><label>Azimuth °<input type="number" step="any" id="az"></label></div>
+<div class="two"><button id="project">Check target</button><button class="action" data-op="slew">Slew to target</button></div>
+<div class="two"><button data-op="center">Slew &amp; center</button><button data-op="recenter">Recenter in place</button></div>
+<div class="hint" id="targetHint">Open the shutter first. Review lists any required slaving, unpark and tracking steps.</div>
+<div id="projection" aria-live="polite"></div>
+</article>
+</div>
+<details id="drill" hidden><summary>Practice a fault on selected birds</summary>
+<div class="row"><select id="fault" aria-label="Failure scenario"><option value="weather">Unsafe weather</option><option value="stale">Stale weather</option><option value="link">Driver disconnected</option><option value="camera">Camera busy</option><option value="shutter">Next shutter travel fails</option><option value="park">Next park unconfirmed</option><option value="solve">Solve fails</option><option value="clear">Clear fault source</option></select>
+<button id="inject">Apply fault</button><button id="reset">Reset selected simulators</button></div>
+<p class="hint">Reset discards the selected simulated motion and restarts at the trial time. Clearing a fault source leaves latched alarms intact.</p></details>
+<div class="toolbar"><h2>Latest activity</h2><button class="small" data-view="events">View journal →</button></div><div id="recent"></div>
+</section>
+<section id="equipment" hidden><div class="toolbar"><h1>Equipment &amp; interlocks</h1><div class="row"><button id="inspect">Inspect survey</button><button id="export">Save snapshot</button></div></div>
+<input id="surveyFile" type="file" accept=".json" multiple hidden><div id="history" hidden><div class="toolbar"><h2>Saved surveys · historical only</h2><button id="hideHistory" class="small">Hide reports</button></div><div id="reports"></div><p>These files cannot update live status or authorize equipment. Each survey covers only the sampled interval.</p><hr><h2>Current station readings</h2><br></div><div id="devices"></div>
+<p>Relay order is mount, camera, focuser. A model file on disk does not establish an active sync. Sensor age may be unavailable even when the station is responding.</p></section>
+<section id="events" hidden><div class="toolbar"><h1>Station journal</h1><div class="row"><select id="filter" aria-label="Filter by bird"><option value="">All stations</option><option>GREENBIRD</option><option>REDBIRD</option><option>BLUEBIRD</option></select><button id="saveLog">Save recent events</button></div></div><p>Latest 24 events per responding station. Full local history is in station.jsonl on each PC. Times below use the station clock.</p><div id="log"></div></section>
+<section id="guide" hidden>
+<div class="toolbar"><h1>Operating guide</h1></div>
+<div class="help">
+<article><h2>First desktop trial</h2><ol><li>Use <b>Only</b> on Greenbird. Choose <b>Open shutter</b>, review and confirm. Red and Blue should stay closed.</li><li>Wait for Open. Choose M42, then <b>Check target</b>. Review <b>Slew &amp; center</b> and follow the steps in the journal.</li><li>Use <b>Park &amp; close</b>. Confirm both Park 2 and Closed on Greenbird. Try another selection or a fault drill.</li></ol></article>
+<article><h2>Operate more than one bird</h2><p>Select any combination. A group review needs every selected station to agree. After confirmation the authorized PCs act independently. One can fail after another has started. Inspect every outcome.</p><p>Already-open shutters refuse a new open request. Deselect those stations before opening the rest. For different targets, issue separate reviews.</p></article>
+<article><h2>Pointing</h2><p>RA with colons is in hours. Decimal RA is in degrees. Alt/Az selects an equatorial direction at dispatch and then tracks. It does not hold a fixed horizontal position. Pier values indicate the ASCOM side, not target direction.</p><p>Slew reports driver agreement. Center requires a separately commissioned fresh-image solver. Recenter checks the existing field before any correction. No sync or pointing-model change is sent.</p></article>
+<article><h2>Site operation</h2><p>See the ZIP guide. Start with a local survey, then paired read-only stations. Each PC needs local supervision and explicit authorization before movement. Check cameras, emergency stops, live weather and independent protection first.</p><p>Abort requests apply to owned ordinary motion. They never interrupt shutter travel or an active park. A request is not a verified stop. Use physical emergency procedures for hazards.</p></article>
+<article><h2>Watch every station</h2><p>The selection persists until changed. Monitor tracking, limits and pier approach even after a successful slew. If a station becomes stale, secure it locally. A lost link, alarm or expired session does not park or close automatically.</p></article>
+<article><h2>Shutdown</h2><p>Stop exposures. Verify the return path before commanding Park &amp; close. Confirm physical Park 2, shutter closure and stopped rotation independently. If needed, command dome park after closing. Keep the application open until the site is secured.</p></article>
+</div></section>
+<footer>Colibri Control &nbsp;·&nbsp; 0.2.1 <span>Supervised manual operation &nbsp; / &nbsp; Independent site protection required</span></footer>
+</main>
+<dialog id="review" aria-labelledby="reviewTitle">
+<div class="toolbar"><h2 id="reviewTitle">Review</h2><button id="cancel" class="small">Cancel</button></div>
+<div id="reviewList"></div><p id="reviewHelp"></p>
+<div id="typeArea"><label>Type exactly <b id="phrase"></b><input type="text" id="confirmText" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+<div class="toolbar"><span id="expires" class="note"></span><button class="action" id="confirm">Confirm</button></div>
+</dialog>
+</body></html>

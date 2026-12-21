@@ -1,0 +1,33 @@
+{
+  "format": "colibri.inventory.1",
+  "machine": "BLUEBIRD",
+  "items": {
+    "Native camera": "Found",
+    "PairedUTC build": "Check path",
+    "Night scheduler": "Found",
+    "Plate solver": "Found",
+    "Focus": "Check path",
+    "Pointing model file": "Found",
+    "Seletek": "Found",
+    "FLI Pilot": "Found",
+    "Power client on Desktop": "Found",
+    "Science root": "Found",
+    "Test root": "Found",
+    "Colibri-Startup.js": "Found",
+    "ColibriStartup.js": "Check path",
+    "SyncPointingModel.js": "Found",
+    "RunColibri.js": "Found",
+    "RunOccultation.js": "Check path",
+    "ColibriAsteroidSurvey.js": "Check path",
+    "Weather launcher matches": 1,
+    "Startup checklists": 6,
+    "Python": "3.11.4",
+    "D drive free": "25.198 TiB",
+    "Telescope registrations": "ACP.Telescope, ASCOM.ASIMount.Telescope, ASCOM.ASIST4.Telescope, ASCOM.DeviceHub.Telescope, ASCOM.Simulator.Telescope, ASCOM.USBST4.Telescope, ASCOMDome.Telescope, AstroPhysicsV2.Telescope, FocusMax.Focuser, FocusMax.Telescope, Hub.Telescope, MaxPoint.Telescope, POTH.Telescope, Pipe.Telescope, ScopeSim.Telescope",
+    "Dome registrations": "ASCOM.DeviceHub.Dome, ASCOM.Simulator.Dome, ASCOMDome.Dome, DomeSim.Dome, Hub.Dome, MaxDome.Dome, POTH.Dome, Pipe.Dome",
+    "Focuser registrations": "ASCOM.DeviceHub.Focuser, ASCOM.EAF.Focuser, ASCOM.EAF_2.Focuser, ASCOM.FLI.Focuser, ASCOM.Simulator.Focuser, AstroPhysicsV2.Focuser, FocusMax.Focuser, FocusSim.Focuser, Hub.Focuser, POTH.Focuser, Pipe.Focuser, SeletekEXPFocuser.Focuser, SeletekFocuser.Focuser",
+    "SafetyMonitor registrations": "ASCOM.Simulator.SafetyMonitor",
+    "ObservingConditions registrations": "ASCOM.OCH.ObservingConditions, ASCOM.OpenWeatherMap.ObservingConditions, ASCOM.Simulator.ObservingConditions",
+    "Camera registrations": "ASCOM.FLI.Camera, ASCOM.FLI.Cobalt.Camera, ASCOM.FLI.Kepler.Camera, ASCOM.Simulator.Camera, CCDSimulator.Camera"
+  }
+}

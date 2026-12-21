@@ -1,0 +1,16 @@
+{
+  "format": "colibri.readback.1",
+  "machine": "BLUEBIRD",
+  "utc": "2026-12-21T03:00:00Z",
+  "connected": true,
+  "atPark": false,
+  "tracking": false,
+  "slewing": false,
+  "alt": 38,
+  "az": 155,
+  "shutter": 1,
+  "domeMoving": false,
+  "available": false,
+  "safe": false,
+  "cameraConnected": false
+}

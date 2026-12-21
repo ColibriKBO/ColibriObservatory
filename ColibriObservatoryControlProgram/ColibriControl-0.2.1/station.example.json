@@ -1,0 +1,15 @@
+{
+  "drivers": {
+    "mount": "",
+    "dome": "",
+    "safety": "",
+    "focuser": ""
+  },
+  "confirmedUnslaved": false,
+  "solver": {
+    "python": "",
+    "script": "",
+    "images": "",
+    "cwd": ""
+  }
+}

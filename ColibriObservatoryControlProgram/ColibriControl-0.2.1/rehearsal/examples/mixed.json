@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Survey field 01",
+    "kind": "survey",
+    "ra": 88.0,
+    "dec": 32.5,
+    "start": "2026-12-21T03:00:00Z",
+    "runs": 47,
+    "birds": [
+      "GREENBIRD",
+      "REDBIRD",
+      "BLUEBIRD"
+    ]
+  },
+  {
+    "name": "Example star",
+    "kind": "occultation",
+    "ra": "06:05:30.3",
+    "dec": "-00:55:10.7",
+    "start": "2026-12-21T03:15:00Z",
+    "runs": 30,
+    "birds": [
+      "BLUEBIRD"
+    ],
+    "event": "2026-12-21T03:30:00Z"
+  }
+]

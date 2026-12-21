@@ -1,0 +1,5 @@
+=== SCHEDULE BEGIN ===
+name,ra_deg,dec_deg,start_jd,alt,az,ha,airmass,score,nstars
+Example A,88.0,32.5,2461395.62500000,60,99,-35,1.15,9,2390
+Example B,105,32.0,2461395.66666667,60,99,-35,1.15,9,2390
+=== SCHEDULE END ===

@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Opposition",
+    "kind": "opposition",
+    "ra": 88.0,
+    "dec": 32.5,
+    "start": "2026-12-21T03:00:00Z",
+    "runs": 4,
+    "birds": [
+      "REDBIRD"
+    ]
+  }
+]
