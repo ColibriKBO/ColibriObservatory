@@ -1,0 +1,186 @@
+﻿COLIBRI CONTROL 0.5.1   |   22 December 2026   |   Engineering build
+Open START-HERE.html for setup. Both launchers run the same Python program.
+Earlier packages are unnecessary. No files are installed in ACP.
+The network protocol and profile format remain at 0.5.0. Open older reports
+with this dashboard. Older dashboards may reject new monitor reports.
+
+MOUNT REVIEW   |   RUN THIS FIRST
+
+Check-Mount.cmd works while ACP and the 0.5.0 station are running. Run it
+alone or drop one local station report saved from Overview onto it. The M
+command in the new station runs the same check without an archive. It reads
+driver registrations, weather logs and an ACP sample if available. It never
+activates a driver. A dropped report must be from this station and contain an
+ACP sample no older than ten seconds at capture. It is always historical.
+The WeatherPlot row is read separately at review time. Keep the two timestamps
+distinct. An old report cannot authorize a handover.
+
+The review checks AP.ini and Settings.apdb in the Astro-Physics ASCOM folder
+under ProgramData and the per-user VirtualStore mirror. SQLite support is
+optional and uses a private in-memory copy, up to 8 MiB. Files with detected
+journals are skipped. Only selected property names and short allowlisted
+values are reported. Numeric position and checkbox codes remain raw.
+The last 256 KiB of up to three AP_ASCOM_*.log files per location are scanned
+for explicit Boolean property mentions. Multiple values may reflect different
+times or profiles. A missing key is unknown. No profile is selected or edited.
+A file cannot establish the current tracking-on-unpark setting on its own.
+
+Review the generated JSON in Events > Choose file on the new dashboard.
+Share only the mount-review JSON if needed. It excludes raw settings, profile
+names, credentials, session URLs, full paths and log lines.
+
+EARLY FINISH   |   LOCAL STATION
+
+With the 0.5.1 script and launcher, use S then Enter in Start-Station to ask
+ColibriReadOnly.js to return at its next poll. The request names the bird and
+the current script start time. It expires with that run. Wait for the ACP
+console to say Colibri readback finished. This has no effect on the old script,
+other ACP jobs, stuck COM calls, the driver test or equipment motion.
+Equipment shows counts of distinct samples received in the current or most
+recent session during this station process. A gap over five seconds breaks a
+streak. Counts can miss intermediate changes. Save a dashboard report before
+quitting to keep the session summary. An ended readback leaves no live state.
+
+BOUNDARIES
+
+This is an advisory readout and offline planner. It has no simulator mode.
+There is no remote equipment command endpoint. The paired laptop can read
+status and history. It cannot start the direct driver diagnostic. Local browser
+actions save plans, manage pairing profiles, open a fixed folder or analyze
+a supplied report on that PC. Profiles are stored as private credentials
+without an application password. Protect the Windows account and files.
+
+Keep the normal ACP weather safety path in service. Colibri Control cannot
+independently protect open equipment. A laptop disconnect, a reboot or an
+application failure will not trigger closure or parking. No changes have
+been made to WeatherPlot, its alert flags, ACP, ASCOM settings or networking.
+
+FILE MONITORING AND MEANING
+
+D:\Logs\Weather\weather-current.log
+  WeatherPlot output. Timestamps use the station's local time as written by
+  dt.now(). UTC is used for display. Clock and time zone must be correct.
+  The parser expects the 21-field C K layout in the Bluebird capture.
+  Alert 1 is reported as an alert. Alert 0 never establishes safety.
+  Rain 0 or 3 and cloud flag 1, 2 or 3 are raw producer flags.
+
+D:\Logs\Weather\Weather\weather.log
+  Unix time, outside temperature, humidity, mean wind, direction, rain,
+  reported sky and ground temperature, logged alert, Polaris magnitude.
+  The history reader includes the previous local date's rotated log if
+  present. At most 512 KiB per file, 3,600 displayed rows over 24 hours.
+  -999 for Polaris is shown as unavailable. A gap over 125 seconds breaks
+  the chart. Wind and rain units were not independently verified.
+  History refresh on the station is about 25 seconds. Network and browser
+  caching add time to graphs. Use the individual timestamps for status.
+
+D:\Logs\Weather\CloudMonitor\current-cloud.log
+  Last Unix timestamp, sky and ground temperatures. The log on Bluebird
+  last updated on 2024-08-31 at 01:47:16 UTC in the supplied extract.
+  Intentional retirement is plausible. Stale warnings remain because the
+  active weatherplot.py still reads this file and has fallback logic.
+  No new weather thresholds or replacement safety algorithm are applied.
+
+D:\Logs\ACP\*-ACP.log
+  Latest modified matching file. Only the final 192 KiB are inspected.
+  Recognizes INFO field names, target Alt/Az and pointing errors as in
+  RunColibri. Parsing is best effort. The log writer can lock the file.
+  No active field, tracking or exposure is inferred. Up to eight logged
+  field entries and ten corrections per field are displayed. Check ACP for
+  missing fields, historic entries or timestamps in an unsupported format.
+
+Status normally refreshes every few seconds. A source timestamp older than
+120 s, or more than 5 s ahead, is flagged. WeatherPlot versus history is
+compared when their times are within 45 s. The overview highlights copies
+over 60 s apart or different recent alert flags. These are display rules.
+A recent file does not establish a recent raw measurement. Use the site
+procedures when data are stale, inconsistent or uncertain.
+
+Equipment expires within roughly 10 s plus polling and display latency.
+When a browser is paused the page may freeze. Always inspect the UTC clock
+and sample time. ACP Weather.Safe only appears when weather is available and
+connected. ACP dome connection may be inferred from coherent shutter and
+motion properties as labeled. Dome.Slaved and CanSlave remain distinct.
+Park 2 estimate requires positive AtPark, stationary, tracking off, altitude
+within 2 degrees of zero, azimuth within 2 degrees of east. This is only a
+software match. Physical clearance and correct sync remain unverified.
+
+DIRECT DRIVER DIAGNOSTICS   |   ATTENDED MAINTENANCE ONLY
+
+Use only in favorable conditions after observing has finished. Confirm the
+mount is physically in Park 2, shutter fully closed, correct ASCOM profiles,
+local authorized attendance and adequate site protection. Preserve essential
+weather safeguards. If in doubt, use passive mode only. Do not run with ACP,
+APCC, Scheduler, observing software or another device client. Do not stop a
+needed safety service for this test. Process checks cannot guarantee sole use.
+
+D is separate from the file review. This build restricts direct diagnostics
+to the mount, even if a dome driver is registered. Do not run D on the
+strength of a Last Parked or Park 2 selection. Verify initialization behavior,
+including tracking on unpark, with the site operator first. Do not change
+production settings or suppress a protection system to enable a test.
+
+For a later approved maintenance session the D dialog requires three local
+confirmations, driver selection and explicit typed station authorization.
+It checks for common concurrent clients, equipment samples and adverse or
+unavailable WeatherPlot and history data. Those checks can miss conflicts
+and do not verify the active profile. The two weather files share a producer.
+This check cannot replace an independent safety system.
+
+The only ASCOM property the local worker sets is Connected. Driver startup
+can initialize a mount before any readback. Polling ends after up to five
+samples, or early if park, idle and approximate geometry checks fail. The
+worker requests release of its connection. End polling cannot stop motion or
+interrupt a blocked COM call. A release message applies only to this client.
+Missing release, timeouts and changes in state require local verification
+and established site recovery procedures. There is no automatic retry, park
+or shutdown. Never run driver.js directly. Maintain normal ACP protection.
+
+STORAGE AND CONNECTIVITY
+
+%LOCALAPPDATA%\ColibriControl05\Station
+%LOCALAPPDATA%\ColibriControl05\Control
+  Per-user event history (last 160 changes), target plans, pairing profiles
+  and station diagnostic records. The old ColibriControl02 lock is used
+  only by the direct diagnostic for compatibility with previous monitors.
+  Direct logs are JSONL, per session. Mount reviews are separate JSON files.
+  If pairing is unavailable, transfer a saved report instead. A report may
+  include observed fields, PC names, installed driver names and local plans.
+  It omits pairing keys, local network profiles and session credentials.
+  Open only trusted reports or pairing files. Do not share entire folders.
+
+Persistent pairing uses individual client and server certificates with TLS.
+Only directly routable private IPv4 addresses in 10/8, 172.16/12 or 192.168/16
+are accepted for setup. Profile IDs identify copies and do not authenticate
+an untrusted file. No VPN or remote desktop product is installed. Laptop IP
+must match the source the station sees. A station binds its profile address.
+If it is unavailable at startup, restore the network then restart the station.
+A profile renewal requires replacing the matching file at the station.
+If the profile is lost or exposed revoke it locally at the station first.
+
+PLANNING AND REPORTS
+
+Target import accepts a single "=== SCHEDULE BEGIN ===" through
+"=== SCHEDULE END ===" block with CSV header. Use name, RA in degrees,
+Dec in degrees, start JD and six numerical fields or more. Enter UTC night
+end. Duration is whole minutes to the next JD or the end. Inspect assignments
+before saving. The laptop and each station store plans independently.
+Estimated sky geometry uses offline approximate models at Elginfield.
+Storage uses 12,583,296 bytes per RCD with 2,400 science frames per minute,
+a survey calibration allowance, or a separate FITS estimate for anti-solar.
+This is not a pointing model, exposure clock, or slew path calculation.
+PairedUTC statistics refer to frame counters, reported timestamps and
+flag bits. They do not establish absolute UTC accuracy or synchronization.
+
+VERIFICATION
+
+Run from the extracted folder on a development machine with Python and
+cryptography installed using python -m unittest discover -s tests -v.
+Optional JavaScript checks use node tests/logic.cjs. No hardware is needed.
+The suite uses sample files, temporary folders and local TLS endpoints.
+It checks the data parsers, telemetry expiry, station identity, network
+request restrictions, saved pairing reload, planner and earlier reports.
+The JavaScript checks exercise dashboard render functions and substituted
+COM objects. No production observatory session has been started or tested.
+Full visual browser review, Windows launchers, actual ACP and ASCOM sessions,
+the observatory network and operation during acquisition remain unverified.

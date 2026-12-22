@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colibri Control 0.5.0 | Setup</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:48px 22px;max-width:990px;font:16px/1.6 'Segoe UI',system-ui,sans-serif;background:#091320;color:#d6e5f6}
+strong,h1,h2,h3{color:#f1f6ff}h1{font-size:38px;letter-spacing:-1px;margin:6px 0 12px}h2{margin:28px 0 4px}h3{margin:0 0 8px}p{margin:6px 0 14px}li{padding:4px 0}
+small{color:#7adbc9;letter-spacing:2px;font-weight:bold}.box,aside{border-radius:12px;border:1px solid #2f445b;padding:18px 23px;margin:14px 0;background:#111f30}
+aside{color:#ffcf99;border-color:#61432c;background:#30251d}code{font:15px/1.55 Consolas,monospace;color:#97deff;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #314259}a{color:#7ce8cd}summary{cursor:pointer;color:#7ce8cd;padding:8px 0}details{margin-top:20px}
+@media print{body,aside,.box{background:white}*{color:black!important}h2,h3{break-after:avoid}.box{break-inside:avoid}}
+</style></head>
+<body>
+<small>ELGINFIELD OBSERVATORY &nbsp; / &nbsp; ENGINEERING RELEASE &nbsp; / &nbsp; 0.5.0</small>
+<h1>Colibri Control</h1>
+<p>One package for Greenbird, Redbird, Bluebird and the operator laptop. The dashboard opens in a browser on the same computer. It runs locally without a cloud service.</p>
+<aside><strong>Monitor only.</strong> Keep ACP, WeatherPlot and your normal operating procedures in place. This package does not control weather protection, open or close shutters, slew, track, park, power up equipment or run observing plans. A stale or missing reading requires independent verification.</aside>
+<h2>Start on any one PC</h2>
+<p>Extract the complete ZIP into a new folder. Leave existing versions and GitHub scripts untouched. Use Windows with Python 3.10 or newer and a recent Edge or Chrome. A standard Python 3.11 installation is suitable. Run under your normal Windows account.</p>
+<table><tr><th>Computer</th><th>Double-click</th><th>First screen</th></tr>
+<tr><td>Laptop</td><td><code>Start-Control.cmd</code></td><td>Array overview with three station slots</td></tr>
+<tr><td>Each telescope PC</td><td><code>Start-Station.cmd</code></td><td>Local weather, diagnostics and observing log</td></tr></table>
+<p>Keep the launcher's command window open. Type <strong>B</strong> then Enter to reopen the dashboard or <strong>Q</strong> then Enter to quit. Closing the browser tab alone leaves the service running. Keep the local browser link private.</p>
+<div class="box"><h3>Working away from the site</h3>
+<p>On the laptop choose <strong>Overview → Open report</strong> and select <code>Reports\BLUEBIRD-20261222-065454-UTC.json</code>. The ten history samples, alert and stale cloud record come from the actual Bluebird PowerShell output. The final history timestamp serves as the reference clock. No mount or shutter state was supplied in this record.</p>
+<p>Use <strong>Return to live</strong> to exit the archive. On a telescope PC <strong>Save report</strong> creates that same report format in the browser's download folder. Move a report privately if you have no direct network route. A saved report never updates.</p></div>
+<h2>Connect the laptop when a route is available</h2>
+<ol>
+<li>Start the two launchers on their respective PCs. Use the station's <strong>Connections</strong> page to identify the telescope computer's private network address. Confirm the laptop address on the same LAN or routed VPN. AnyDesk alone does not provide this route.</li>
+<li>On the laptop, open <strong>Connections</strong>. Only the laptop needs Python's <code>cryptography</code> package to create pairing files. If missing, the page shows a PowerShell command for the interpreter in use. Restart the laptop app after installation. The station uses Python's standard library.</li>
+<li>In the correct bird's card enter both IPv4 addresses. Use the actual PCs, never the dome, power switch or camera. Choose <strong>Create pairing file</strong>, then <strong>Open transfer folder</strong>.</li>
+<li>Copy only that bird's <code>.colibri</code> file over an approved private channel to the matching station. In the station's <strong>Connections</strong> page import it, check the station name, reference ID and addresses against the laptop and accept. This enables an incoming monitor connection on that station.</li>
+<li>Look for <strong>Linked</strong> on the laptop's Overview. Delete temporary transfer copies from both PCs after verifying. Keep the saved profiles under the current Windows users' local app data. Repeat for the remaining stations, in any order.</li>
+</ol>
+<p>Network pairing is optional. No firewall, router or VPN configuration is changed by this application. Never expose a station port to the public internet. For a restricted site network ask the administrator for an approved route limited to the laptop IP.</p>
+<table><tr><th>Greenbird</th><th>Redbird</th><th>Bluebird</th></tr><tr><td>TCP 49751</td><td>TCP 49752</td><td>TCP 49753</td></tr></table>
+<p>Each PC has a separate certificate pair and a fixed private address. Keep PCs' clocks synchronized. Pair again after an address change or before the displayed expiry. If a key is lost, remove the profile on the affected station immediately and issue a new pair. Never share a profile folder, credentials or browser session URL.</p>
+<h2>What you can use during observations</h2>
+<div class="box"><h3>Overview and Weather</h3>
+<p>The source selector chooses a PC's copy of the common weather feed. The overview flags disagreement between recent copies. Weather shows 5 minutes, 1 hour, 6 hours or 24 hours of history and exports CSV. The old infrared file stays visible because the supplied WeatherPlot code can still consult it. Alert 0 alone never establishes safe conditions.</p>
+<h3>Equipment and Events</h3>
+<p>In passive mode the station reads files and driver registrations. Unknown mount and shutter values are expected. Logged field names, target coordinates and pointing iterations are historical. Events records changes seen while the dashboard service runs. <strong>Choose file</strong> reviews one previous ACP survey, 0.4.1 inventory, direct-session JSONL or PairedUTC CSV. It does not import old observations into current status.</p>
+<h3>Targets</h3>
+<p>Choose one or more birds. Enter J2000 RA as hours with colons or decimal degrees, Dec as signed degrees, a UTC start and science minutes. Check the visibility plot, add assignments and save the plan. The anti-solar option uses one telescope. An occultation needs an event time within the window. Scheduler import accepts a marked ten-column RunColibri schedule block. Telescope limits, track paths, meridian flips, shutter geometry and acquisition overheads still need independent review. No plans execute.</p></div>
+<h2>Optional equipment integration</h2>
+<p><strong>Skip both of these for routine observing.</strong> The station never starts ACP or ASCOM on its own.</p>
+<ul>
+<li><strong>Idle ACP readback.</strong> When the local ACP console is idle, supervised and available for up to five minutes, run <code>ACP\ColibriReadOnly.js</code> there, after starting the station. This occupies the script slot. Do not replace a weather script, interrupt RunColibri or run it when it could interfere with scheduled operations. A reading comes from ACP's existing connection. The script ends automatically under normal conditions. Leave ACP in control.</li>
+<li><strong>Direct driver diagnostics.</strong> A separate, explicitly requested local dialog is available only from the station command window with <strong>D</strong> then Enter. See <a href="RELEASE.txt">RELEASE.txt</a> before commissioning. Connecting a driver can initialize hardware. Do not disconnect the only active weather protection for a test in unsafe conditions.</li>
+</ul>
+<p>For data sources, thresholds, troubleshooting, commissioning steps and verification limits, read <a href="RELEASE.txt">RELEASE.txt</a>. This build is separate from the production observatory software.</p>
+</body></html>

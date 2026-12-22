@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colibri Control · Elginfield</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<div class="top">
+<div class="brand"><svg width="40" height="38" viewBox="0 0 72 66" aria-hidden="true"><path fill="#6ee4cc" d="M2 3l32 13 8 16-20-8zM24 27l19 8 5-10 6-1 18 5-17-1-9 15-13 4z"/><path fill="#96bdfa" d="M13 6l21 6 3-11 7 26-7-13zM32 49l11-3-8 7-2 12-4-10-14 5z"/></svg><span>Colibri <b>Control</b></span></div>
+<nav aria-label="Sections">
+<button data-page="overview">Overview</button>
+<button data-page="weather">Weather</button>
+<button data-page="equipment">Equipment</button>
+<button data-page="plans">Targets</button>
+<button data-page="events">Events</button>
+<button data-page="setup">Connections</button>
+</nav>
+<div class="utc" id="utc">— UTC</div>
+</div>
+</header>
+<div id="banner" hidden></div>
+<main>
+<div id="intro"></div>
+<div id="content"><section><h2>Opening local dashboard…</h2><p>If this message persists, press B then Enter in the launcher window.</p></section></div>
+<footer><span id="build"></span><span>Monitor only &nbsp;·&nbsp; No automatic shutter protection</span></footer>
+</main>
+<div id="toast" role="status" hidden></div>
+<input id="auditFile" type="file" accept=".csv,.jsonl,.json" hidden>
+<input id="openReport" type="file" accept=".json" hidden>
+<script src="/app.js"></script>
+</body></html>
