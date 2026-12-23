@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colibri Control 0.6.0 | Setup</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:48px 22px;max-width:990px;font:16px/1.6 'Segoe UI',system-ui,sans-serif;background:#091320;color:#d6e5f6}
+strong,h1,h2,h3{color:#f1f6ff}h1{font-size:38px;letter-spacing:-1px;margin:6px 0 12px}h2{margin:28px 0 4px}h3{margin:0 0 8px}p{margin:6px 0 14px}li{padding:4px 0}
+small{color:#7adbc9;letter-spacing:2px;font-weight:bold}.box,aside{border-radius:12px;border:1px solid #2f445b;padding:18px 23px;margin:14px 0;background:#111f30}
+aside{color:#ffcf99;border-color:#61432c;background:#30251d}code{font:15px/1.55 Consolas,monospace;color:#97deff;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid #314259}a{color:#7ce8cd}summary{cursor:pointer;color:#7ce8cd;padding:8px 0}details{margin-top:20px}
+@media print{body,aside,.box{background:white}*{color:black!important}h2,h3{break-after:avoid}.box{break-inside:avoid}}
+</style></head>
+<body>
+<small>ELGINFIELD OBSERVATORY &nbsp; / &nbsp; ENGINEERING RELEASE &nbsp; / &nbsp; 0.6.0</small>
+<h1>Colibri Control</h1>
+<p>One package for Greenbird, Redbird, Bluebird and the operator laptop. The dashboard opens in a browser on the same computer. It runs locally without a cloud service.</p>
+<aside><strong>Monitor only.</strong> Keep ACP, WeatherPlot and your normal operating procedures in place. This package does not control weather protection, open or close shutters, slew, track, park, power up equipment or run observing plans. A stale or missing reading requires independent verification.</aside>
+<div class="box"><small>FIRST RUN &nbsp; / &nbsp; GREENBIRD</small>
+<h2 style="margin-top:6px">Read the connected equipment</h2>
+<p>Choose an attended, idle interval. Keep the shutter closed, the mount parked and the established ACP and WeatherPlot connections in place. Leave all driver settings unchanged. Skip this test while the station is acquiring data or running a scheduled job.</p>
+<ol>
+<li>Extract the entire package alongside 0.5.1. Let an earlier Colibri readback finish. Type <strong>Q</strong> then Enter in the previous Colibri launcher, if running. Keep ACP open.</li>
+<li>Double-click <code>Start-Station.cmd</code> on GREENBIRD. Choose <strong>Equipment → Both → Start readout</strong>. The reader looks for existing ACP objects. It does not start ACP or connect to a driver.</li>
+<li>If pywin32 is missing, Equipment shows the PowerShell install command for the specific Python the station uses. Use the approved station environment. Restart only the Colibri launcher. Skip installation if you prefer the existing short readback.</li>
+<li>If no objects are found or the sample is partial, stop the readout if active. Select <strong>Link once</strong> and wait for <strong>Waiting</strong>. Within 90 seconds, run this package’s <code>ACP\LinkOnce.js</code> <strong>in the idle ACP console</strong>. It passes references to the local reader and returns immediately under normal conditions. Never double-click the script. Do not rerun it on a timer.</li>
+<li>Watch at least five new samples. Compare the changing UTC, Parked, Tracking, Slewing, shutter, slaving, azimuth and ACP weather with the local instruments. The sample count should keep increasing after the ACP script slot is free. Verify a second time after six minutes. If a value is missing, inconsistent or stuck, stop the readout, keep ACP in charge and save a report. No driver reconnect or unpark test is needed.</li>
+<li>Use <strong>Stop readout</strong> or <strong>X</strong> then Enter in the station launcher. Wait for Off before exiting ACP or handing over to production. Use <strong>Overview → Save report</strong> to preserve a snapshot. A report contains equipment and observing details.</li>
+</ol>
+<p><strong>Greenbird’s direct mount test is locked.</strong> Tracking on unpark was enabled in the inspected AP V2 profile. No profile on another station is assumed to match it. Leave maintenance keys D and E alone for this test.</p>
+</div>
+<h2>Three telescopes on one laptop</h2>
+<p>Run one station on each telescope PC and one control launcher on the laptop. Pair Greenbird first using the instructions below, then repeat for Redbird and Bluebird. Each computer must have its own reachable PC address. Greenbird’s <code>10.0.20.42</code> belongs to the mount controller. Use the local station’s <strong>Connections</strong> page to find the PC address.</p>
+<p>Start each ACP readout locally. The laptop displays all three links and can switch between stations for details. The station keeps running if the laptop disconnects. The laptop cannot start a reader, take ownership, move equipment or provide weather protection.</p>
+<h2>Record a closed-shutter check</h2>
+<p>With both feeds reporting, open <strong>Equipment → Record readback</strong> on the station. Leave the equipment stationary for a first check. Press <strong>Finish recording</strong> after five or more samples. An incomplete motion sequence is expected for a stationary record. Open <strong>Connections → Open station folder</strong> and review the resulting dome JSON with <strong>Events → Choose file</strong>. Do not initiate rotation to clear a warning or to obtain a complete record.</p>
+<p>The recorder only measures. It can document an independently supervised movement during a future site-approved maintenance session. Weather flags, stale files, slaving, shutter changes and uncertain park state remain visible. No control is enabled by a complete sequence.</p>
+<h2>Start the new dashboard when convenient</h2>
+<p>Allow an earlier readback to finish and exit the earlier <em>Colibri station</em> with Q before starting its replacement. Leave ACP and your weather software running. These versions use the same local data folder. Existing 0.5.0 reports and pairing files remain readable in 0.6.0.</p>
+<p>Extract the complete ZIP into a new folder. Leave existing versions and GitHub scripts untouched. Use Windows with Python 3.10 or newer and a recent Edge or Chrome. A standard Python 3.11 installation is suitable. Run under your normal Windows account.</p>
+<table><tr><th>Computer</th><th>Double-click</th><th>First screen</th></tr>
+<tr><td>Laptop</td><td><code>Start-Control.cmd</code></td><td>Array overview with three station slots</td></tr>
+<tr><td>Each telescope PC</td><td><code>Start-Station.cmd</code></td><td>Local weather, diagnostics and observing log</td></tr></table>
+<p>Keep the launcher's command window open. Type <strong>B</strong> then Enter to reopen the dashboard or <strong>Q</strong> then Enter to quit. On a station, <strong>M</strong> then Enter runs the file-only mount review. Closing the browser tab alone leaves the service running. Keep the local browser link private.</p>
+<div class="box"><h3>Working away from the site</h3>
+<p>On the laptop choose <strong>Overview → Open report</strong> and select <code>Reports\BLUEBIRD-20261222-065454-UTC.json</code>. The ten history samples, alert and stale cloud record come from the actual Bluebird PowerShell output. The final history timestamp serves as the reference clock. No mount or shutter state was supplied in this record.</p>
+<p>Use <strong>Return to live</strong> to exit the archive. On a telescope PC <strong>Save report</strong> creates that same report format in the browser's download folder. Move a report privately if you have no direct network route. A saved report never updates.</p></div>
+<h2>Connect the laptop when a route is available</h2>
+<ol>
+<li>Start the two launchers on their respective PCs. Use the station's <strong>Connections</strong> page to identify the telescope computer's private network address. Confirm the laptop address on the same LAN or routed VPN. AnyDesk alone does not provide this route.</li>
+<li>On the laptop, open <strong>Connections</strong>. Only the laptop needs Python's <code>cryptography</code> package to create pairing files. If missing, the page shows a PowerShell command for the interpreter in use. Restart the laptop app after installation. The station uses Python's standard library.</li>
+<li>In the correct bird's card enter both IPv4 addresses. Use the actual PCs, never the dome, power switch or camera. Choose <strong>Create pairing file</strong>, then <strong>Open transfer folder</strong>.</li>
+<li>Copy only that bird's <code>.colibri</code> file over an approved private channel to the matching station. In the station's <strong>Connections</strong> page import it, check the station name, reference ID and addresses against the laptop and accept. This enables an incoming monitor connection on that station.</li>
+<li>Look for <strong>Linked</strong> on the laptop's Overview. Delete temporary transfer copies from both PCs after verifying. Keep the saved profiles under the current Windows users' local app data. Repeat for the remaining stations, in any order.</li>
+</ol>
+<p>Network pairing is optional. No firewall, router or VPN configuration is changed by this application. Never expose a station port to the public internet. For a restricted site network ask the administrator for an approved route limited to the laptop IP.</p>
+<table><tr><th>Greenbird</th><th>Redbird</th><th>Bluebird</th></tr><tr><td>TCP 49751</td><td>TCP 49752</td><td>TCP 49753</td></tr></table>
+<p>Each PC has a separate certificate pair and a fixed private address. Keep PCs' clocks synchronized. Pair again after an address change or before the displayed expiry. If a key is lost, remove the profile on the affected station immediately and issue a new pair. Never share a profile folder, credentials or browser session URL.</p>
+<h2>What you can use during observations</h2>
+<div class="box"><h3>Overview and Weather</h3>
+<p>The source selector chooses a PC's copy of the common weather feed. The overview flags disagreement between recent copies. Weather shows 5 minutes, 1 hour, 6 hours or 24 hours of history and exports CSV. The old infrared file stays visible because the supplied WeatherPlot code can still consult it. Alert 0 alone never establishes safe conditions.</p>
+<h3>Equipment and Events</h3>
+<p>In passive mode the station reads files and driver registrations. Unknown mount and shutter values are expected. Logged field names, target coordinates and pointing iterations are historical. Events records changes seen while the dashboard service runs. <strong>Choose file</strong> reviews a mount review JSON, previous ACP survey, 0.4.1 inventory, direct-session JSONL or PairedUTC CSV. It does not import old observations into current status.</p>
+<h3>Targets</h3>
+<p>Choose one or more birds. Enter J2000 RA as hours with colons or decimal degrees, Dec as signed degrees, a UTC start and science minutes. Check the visibility plot, add assignments and save the plan. The anti-solar option uses one telescope. An occultation needs an event time within the window. Scheduler import accepts a marked ten-column RunColibri schedule block. Telescope limits, track paths, meridian flips, shutter geometry and acquisition overheads still need independent review. No plans execute.</p></div>
+<h2>Optional equipment integration</h2>
+<p><strong>These alternatives are separate from continuous monitoring.</strong> The station never starts ACP or ASCOM on its own.</p>
+<ul>
+<li><strong>Idle ACP readback.</strong> When the local ACP console is idle, supervised and available for up to five minutes, run <code>ACP\ColibriReadOnly.js</code> there, after starting the station. This occupies the script slot. Do not replace a weather script, interrupt RunColibri or run it when it could interfere with scheduled operations. A reading comes from ACP's existing connection. The script ends automatically under normal conditions. Leave ACP in control. With ColibriReadOnly.js and the 0.6.0 station, enter <strong>S</strong> in the station command window to request an early finish. Wait for “Colibri readback finished.” in ACP. This affects only this readback at its next loop check. It cannot interrupt a blocked call or stop another script. View counts under Equipment.</li>
+<li><strong>Direct driver diagnostics for later maintenance.</strong> Skip this when driver startup behavior is uncertain, weather is unsafe or protection would be lost. A separate, explicitly requested local dialog is available only from the station command window with <strong>D</strong> (mount) or <strong>E</strong> (dome) then Enter. See <a href="RELEASE.txt">RELEASE.txt</a> before commissioning. Connecting a driver can initialize hardware. Do not disconnect the only active weather protection for a test in unsafe conditions.</li>
+</ul>
+<p>For data sources, thresholds, troubleshooting, commissioning steps and verification limits, read <a href="RELEASE.txt">RELEASE.txt</a>. This build is separate from the production observatory software.</p>
+</body></html>
